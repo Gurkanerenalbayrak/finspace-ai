@@ -1,0 +1,29 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (api)
+        entry: bash -c 'cd api && uv run ruff check --fix .'
+        language: system
+        files: ^api/.*\.py$
+        pass_filenames: false
+
+      - id: ruff-format
+        name: ruff format (api)
+        entry: bash -c 'cd api && uv run ruff format .'
+        language: system
+        files: ^api/.*\.py$
+        pass_filenames: false
+
+      - id: mypy
+        name: mypy (api)
+        entry: bash -c 'cd api && uv run mypy app'
+        language: system
+        files: ^api/.*\.py$
+        pass_filenames: false

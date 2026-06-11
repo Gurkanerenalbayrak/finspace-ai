@@ -26,6 +26,7 @@ finspace/
 - Migration: `cd api && uv run alembic revision --autogenerate -m "msg" && uv run alembic upgrade head`
 - Frontend: `cd web && pnpm dev | pnpm build | pnpm lint`
 - Lokal stack: `docker compose up -d`
+- Pre-commit hook'ları kur: `uv tool install pre-commit && pre-commit install`
 
 ## Dokümantasyon
 
