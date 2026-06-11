@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     env: str = "development"
     database_url: str = "postgresql+asyncpg://finspace:finspace@localhost:5432/finspace"
     redis_url: str = "redis://localhost:6379/0"
+    anthropic_api_key: str | None = None
+    jwt_secret: str | None = None
 
 
 settings = Settings()
