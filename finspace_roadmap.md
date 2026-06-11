@@ -75,15 +75,15 @@ finspace/
 
 ### Hafta 1 — Proje iskeleti & DevEx
 
-- [ ] **T1.1** Monorepo'yu başlat: `git init`, `.gitignore` (Python + Node + IDE), `README.md`, MIT/proprietary lisans kararı.
-- [ ] **T1.2** `CLAUDE.md` oluştur ve git'e commit'le (içerik için §6). Kısa tut; mimari kararlar + komutlar + "asla yapma" listesi.
-- [ ] **T1.3** `api/` altında `uv` ile proje kur; `pyproject.toml`'a FastAPI, uvicorn, SQLAlchemy[asyncio], asyncpg, alembic, pydantic-settings, celery[redis], structlog, prometheus-client ekle. Dev grubu: ruff, mypy, pytest, pytest-asyncio, httpx.
-- [ ] **T1.4** FastAPI iskeleti: `app/main.py` + `/healthz` (liveness) ve `/readyz` (DB+Redis kontrolü) endpoint'leri.
-- [ ] **T1.5** `app/config.py` — pydantic-settings ile `Settings` (DATABASE_URL, REDIS_URL, ANTHROPIC_API_KEY, JWT_SECRET, ENV). `.env.example` üret.
-- [ ] **T1.6** `docker-compose.yml`: `postgres:16`, `redis:7`, `api`, `worker` (celery), `minio` (raw dosya deposu), opsiyonel `adminer`. Healthcheck'ler ekli.
-- [ ] **T1.7** Pre-commit hook'ları: ruff (lint+format), mypy, end-of-file/trailing-whitespace.
-- [ ] **T1.8** `.github/workflows/ci.yml`: matrix yok, tek job — `uv sync` → ruff → mypy → pytest. PR'da zorunlu.
-- [ ] **DoD:** `docker compose up` ile API ayağa kalkıyor, `/readyz` 200 dönüyor, CI yeşil, pre-commit çalışıyor.
+- [x] **T1.1** Monorepo'yu başlat: `git init`, `.gitignore` (Python + Node + IDE), `README.md`, MIT/proprietary lisans kararı.
+- [x] **T1.2** `CLAUDE.md` oluştur ve git'e commit'le (içerik için §6). Kısa tut; mimari kararlar + komutlar + "asla yapma" listesi.
+- [x] **T1.3** `api/` altında `uv` ile proje kur; `pyproject.toml`'a FastAPI, uvicorn, SQLAlchemy[asyncio], asyncpg, alembic, pydantic-settings, celery[redis], structlog, prometheus-client ekle. Dev grubu: ruff, mypy, pytest, pytest-asyncio, httpx.
+- [x] **T1.4** FastAPI iskeleti: `app/main.py` + `/healthz` (liveness) ve `/readyz` (DB+Redis kontrolü) endpoint'leri.
+- [x] **T1.5** `app/config.py` — pydantic-settings ile `Settings` (DATABASE_URL, REDIS_URL, ANTHROPIC_API_KEY, JWT_SECRET, ENV). `.env.example` üret.
+- [x] **T1.6** `docker-compose.yml`: `postgres:16`, `redis:7`, `api`, `worker` (celery), `minio` (raw dosya deposu), opsiyonel `adminer`. Healthcheck'ler ekli.
+- [x] **T1.7** Pre-commit hook'ları: ruff (lint+format), mypy, end-of-file/trailing-whitespace.
+- [x] **T1.8** `.github/workflows/ci.yml`: matrix yok, tek job — `uv sync` → ruff → mypy → pytest. PR'da zorunlu. _(Not: required status check / branch protection GitHub Free'de private repoda açılamıyor (`403 Upgrade to Pro`) — CI her push/PR'da çalışıp sonucu gösteriyor ama merge'i bloklamıyor. Pro'ya geçilirse `gh api .../branches/main/protection` ile tek adımda kurulur.)_
+- [x] **DoD:** `docker compose up` ile API ayağa kalkıyor, `/readyz` 200 dönüyor, CI yeşil, pre-commit çalışıyor.
 
 ### Hafta 2 — Veri modeli & migration
 
