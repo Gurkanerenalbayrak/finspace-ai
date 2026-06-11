@@ -87,9 +87,9 @@ finspace/
 
 ### Hafta 2 — Veri modeli & migration
 
-- [ ] **T2.1** ORM modelleri (`app/models/`): `Organization`, `User`, `BankAccount`, `Counterparty` (vergi no/unvan), `Transaction`, `Invoice`, `InvoiceLine`, `CashflowEntry`, `Anomaly`, `Alert`, `AuditLog`, `ImportBatch`.
-- [ ] **T2.2** Her tabloya `org_id` (FK, index), `created_at`, `updated_at`. `Transaction`'a `dedup_hash` (unique per org), `source` (bank_csv | efatura | manual), `amount` (numeric(18,2)), `currency`, `value_date`, `category`.
-- [ ] **T2.3** Alembic kur (`alembic init`), async env.py ayarı, ilk migration'ı autogenerate et + gözden geçir.
+- [x] **T2.1** ORM modelleri (`app/models/`): `Organization`, `User`, `BankAccount`, `Counterparty` (vergi no/unvan), `Transaction`, `Invoice`, `InvoiceLine`, `CashflowEntry`, `Anomaly`, `Alert`, `AuditLog`, `ImportBatch`.
+- [x] **T2.2** Her tabloya `org_id` (FK, index), `created_at`, `updated_at` (AuditLog hariç — append-only, sadece `created_at`). `Transaction`'a `dedup_hash` (unique per org), `source` (bank_csv | efatura | manual), `amount` (numeric(18,2), signed), `currency`, `value_date`, `category`.
+- [x] **T2.3** Alembic kur (`alembic init -t async`), async env.py ayarı (`Base.metadata`, `settings.database_url`), ilk migration'ı autogenerate edildi + gözden geçirildi (paylaşılan enum tipleri için downgrade'e `DROP TYPE` eklendi), `alembic upgrade head`/`downgrade base` döngüsü doğrulandı.
 - [ ] **T2.4** `app/db/session.py` — async engine + session factory + FastAPI dependency. Her repository/sorgu `org_id` filtresini zorunlu alacak şekilde bir `scoped query` yardımcı fonksiyonu yaz.
 - [ ] **T2.5** Seed/factory script'i (`scripts/seed.py`): 1 org, 2 kullanıcı, örnek hesap + işlem. Test fixture'ları (pytest).
 - [ ] **T2.6** `AuditLog` yardımcı servisi (`core/audit.py`): `record(actor, action, entity, entity_id, source_ref, payload)`. Bu servis tüm yazma işlemlerinde çağrılacak (sonraki haftalarda).
