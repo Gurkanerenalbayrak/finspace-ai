@@ -90,10 +90,10 @@ finspace/
 - [x] **T2.1** ORM modelleri (`app/models/`): `Organization`, `User`, `BankAccount`, `Counterparty` (vergi no/unvan), `Transaction`, `Invoice`, `InvoiceLine`, `CashflowEntry`, `Anomaly`, `Alert`, `AuditLog`, `ImportBatch`.
 - [x] **T2.2** Her tabloya `org_id` (FK, index), `created_at`, `updated_at` (AuditLog hariç — append-only, sadece `created_at`). `Transaction`'a `dedup_hash` (unique per org), `source` (bank_csv | efatura | manual), `amount` (numeric(18,2), signed), `currency`, `value_date`, `category`.
 - [x] **T2.3** Alembic kur (`alembic init -t async`), async env.py ayarı (`Base.metadata`, `settings.database_url`), ilk migration'ı autogenerate edildi + gözden geçirildi (paylaşılan enum tipleri için downgrade'e `DROP TYPE` eklendi), `alembic upgrade head`/`downgrade base` döngüsü doğrulandı.
-- [ ] **T2.4** `app/db/session.py` — async engine + session factory + FastAPI dependency. Her repository/sorgu `org_id` filtresini zorunlu alacak şekilde bir `scoped query` yardımcı fonksiyonu yaz.
-- [ ] **T2.5** Seed/factory script'i (`scripts/seed.py`): 1 org, 2 kullanıcı, örnek hesap + işlem. Test fixture'ları (pytest).
-- [ ] **T2.6** `AuditLog` yardımcı servisi (`core/audit.py`): `record(actor, action, entity, entity_id, source_ref, payload)`. Bu servis tüm yazma işlemlerinde çağrılacak (sonraki haftalarda).
-- [ ] **DoD:** `alembic upgrade head` temiz çalışıyor, seed çalışıyor, modeller mypy-temiz, repository sorguları org-scoped.
+- [x] **T2.4** `app/db/session.py` — async engine + session factory + FastAPI dependency. Her repository/sorgu `org_id` filtresini zorunlu alacak şekilde bir `scoped query` yardımcı fonksiyonu yaz. _(`org_scoped(model, org_id)`, `OrgScopedMixin` bound.)_
+- [x] **T2.5** Seed/factory script'i (`scripts/seed.py`): 1 org, 2 kullanıcı, örnek hesap + işlem. Test fixture'ları (pytest). _(idempotent seed; `tests/conftest.py` `db_session`/`org` fixture'ları; CI'a postgres servisi + migration adımı eklendi.)_
+- [x] **T2.6** `AuditLog` yardımcı servisi (`core/audit.py`): `record(actor, action, entity, entity_id, source_ref, payload)`. Bu servis tüm yazma işlemlerinde çağrılacak (sonraki haftalarda).
+- [x] **DoD:** `alembic upgrade head` temiz çalışıyor, seed çalışıyor, modeller mypy-temiz, repository sorguları org-scoped.
 
 ### Hafta 3 — İçe alım: banka ekstresi / CSV
 
