@@ -10,5 +10,10 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     jwt_secret: str | None = None
 
+    minio_endpoint_url: str = "http://localhost:9000"
+    minio_access_key: str = "finspace"
+    minio_secret_key: str = "finspace123"
+    minio_bucket: str = "finspace-imports"
+
 
 settings = Settings()

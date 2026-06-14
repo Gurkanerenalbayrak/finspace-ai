@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.18.4",
     "asyncpg>=0.31.0",
+    "boto3>=1.43.29",
     "celery[redis]>=5.6.3",
     "fastapi>=0.136.3",
     "prometheus-client>=0.25.0",
@@ -41,6 +42,11 @@ strict = true
 [[tool.mypy.overrides]]
 # celery has no py.typed marker / bundled stubs.
 module = "celery.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# boto3/botocore have no py.typed marker / bundled stubs.
+module = ["boto3.*", "botocore.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
