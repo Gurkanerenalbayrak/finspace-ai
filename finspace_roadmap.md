@@ -97,7 +97,7 @@ finspace/
 
 ### Hafta 3 — İçe alım: banka ekstresi / CSV
 
-- [ ] **T3.1** `POST /api/v1/imports` — multipart dosya yükleme; ham dosyayı MinIO'ya yaz, `ImportBatch` kaydı oluştur (status=received).
+- [x] **T3.1** `POST /api/v1/imports` — multipart dosya yükleme; ham dosyayı MinIO'ya yaz, `ImportBatch` kaydı oluştur (status=received). _(`core/storage.py` boto3 client + `ensure_bucket`/`upload_bytes`; `core/deps.get_current_org_id` stub (auth gelene kadar); `AuditLog` kaydı; CI'a MinIO container adımı eklendi.)_
 - [ ] **T3.2** `ingestion/csv_parser.py` — pandas ile yaygın TR banka CSV/XLSX formatlarını oku (en az 3 banka şablonu: tarih, açıklama, borç/alacak, bakiye). Şablon tespiti + kolon mapping config'i (`ingestion/templates/*.yaml`).
 - [ ] **T3.3** `ingestion/normalizer.py` — parse edilen satırları canonical `Transaction` şemasına çevir; `dedup_hash = sha256(org_id|account|value_date|amount|normalized_desc)`.
 - [ ] **T3.4** Idempotent import: aynı batch tekrar yüklenirse mükerrer satır oluşturmaz (hash çakışması = skip + sayaç).
