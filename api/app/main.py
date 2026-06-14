@@ -1,10 +1,24 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, status
 from fastapi.responses import JSONResponse
 
+from app.api.v1.imports import router as imports_router
 from app.config import settings
 from app.core.health import check_database, check_redis
+from app.core.storage import ensure_bucket
 
-app = FastAPI(title="Finspace API")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    await ensure_bucket()
+    yield
+
+
+app = FastAPI(title="Finspace API", lifespan=lifespan)
+
+app.include_router(imports_router, prefix="/api/v1")
 
 
 @app.get("/healthz")

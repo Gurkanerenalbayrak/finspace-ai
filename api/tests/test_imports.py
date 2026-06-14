@@ -1,0 +1,64 @@
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import settings
+from app.core.deps import get_current_org_id
+from app.core.storage import ensure_bucket, get_s3_client
+from app.db.session import org_scoped
+from app.main import app
+from app.models import ImportBatch, Organization
+
+
+async def test_create_import_uploads_to_minio_and_creates_batch(
+    db_session: AsyncSession, org: Organization
+) -> None:
+    await ensure_bucket()
+    csv_bytes = b"date,description,amount\n2026-01-01,Test,100.00\n"
+
+    app.dependency_overrides[get_current_org_id] = lambda: org.id
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.post(
+                "/api/v1/imports",
+                files={"file": ("statement.csv", csv_bytes, "text/csv")},
+            )
+    finally:
+        app.dependency_overrides.pop(get_current_org_id, None)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["org_id"] == str(org.id)
+    assert body["status"] == "received"
+    assert body["source"] == "bank_csv"
+    assert body["original_filename"] == "statement.csv"
+
+    rows = (await db_session.execute(org_scoped(ImportBatch, org.id))).scalars().all()
+    assert len(rows) == 1
+    batch = rows[0]
+    assert batch.file_path == body["file_path"]
+
+    obj = get_s3_client().get_object(Bucket=settings.minio_bucket, Key=batch.file_path)
+    assert obj["Body"].read() == csv_bytes
+
+
+async def test_create_import_rejects_empty_file(
+    db_session: AsyncSession, org: Organization
+) -> None:
+    await ensure_bucket()
+
+    app.dependency_overrides[get_current_org_id] = lambda: org.id
+    try:
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.post(
+                "/api/v1/imports",
+                files={"file": ("empty.csv", b"", "text/csv")},
+            )
+    finally:
+        app.dependency_overrides.pop(get_current_org_id, None)
+
+    assert response.status_code == 400
+
+    rows = (await db_session.execute(org_scoped(ImportBatch, org.id))).scalars().all()
+    assert rows == []

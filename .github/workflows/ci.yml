@@ -37,6 +37,19 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Start MinIO
+        # minio/minio has no default CMD, so it can't run as a `services:`
+        # container (which can't override the command) — run it directly.
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=finspace \
+            -e MINIO_ROOT_PASSWORD=finspace123 \
+            minio/minio server /data
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:9000/minio/health/live && break
+            sleep 1
+          done
+
       - name: Lint (ruff)
         run: uv run ruff check .
 
