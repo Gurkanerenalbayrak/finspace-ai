@@ -20,6 +20,7 @@ Alt-dizine özel kurallar için `.claude/rules/*.md` (path-scope'lu) geçerlidir
 - Backend test: `cd api && uv run pytest`
 - Lint + type: `cd api && uv run ruff check . && uv run mypy app`
 - Migration: `cd api && uv run alembic revision --autogenerate -m "msg" && uv run alembic upgrade head`
+- Seed (dev data): `cd api && uv run python -m scripts.seed`
 - Frontend: `cd web && pnpm dev | pnpm build | pnpm lint`
 - Lokal stack: `docker compose up -d`
 
