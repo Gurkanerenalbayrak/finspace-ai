@@ -6,8 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record
 from app.core.storage import download_bytes
 from app.db.session import AsyncSessionLocal
+from app.ingestion.cashflow_marker import mark_invoices_as_cashflow_entries
 from app.ingestion.csv_parser import RowError, UnknownTemplateError, parse_bank_statement
 from app.ingestion.dedup import filter_duplicates
+from app.ingestion.efatura_parser import FileError, InvalidEFaturaError, parse_efatura_batch
+from app.ingestion.efatura_persister import InvoiceError, persist_invoices
 from app.ingestion.normalizer import normalize_rows
 from app.models import ImportBatch, Organization
 from app.models.enums import ImportBatchStatus
@@ -92,5 +95,83 @@ def process_import_batch(import_batch_id: str) -> None:
     async def _run() -> None:
         async with AsyncSessionLocal() as session:
             await run_import_batch(session, UUID(import_batch_id))
+
+    asyncio.run(_run())
+
+
+async def run_efatura_batch(session: AsyncSession, import_batch_id: UUID) -> None:
+    """Parse, persist and cashflow-mark invoices for an e-Fatura ImportBatch.
+
+    Updates `ImportBatch.status` (received -> processing -> done/failed) and
+    writes a summary AuditLog entry, mirroring `run_import_batch`. A single
+    invalid e-Fatura XML fails the whole batch; bad zip members (T4.1) and
+    invoices whose direction can't be resolved (T4.2) are tolerated and
+    collected into `ImportBatch.errors` (the batch still ends `done`).
+    """
+    batch = await session.get(ImportBatch, import_batch_id)
+    if batch is None:
+        return
+
+    batch.status = ImportBatchStatus.PROCESSING
+    await session.commit()
+
+    content = await download_bytes(batch.file_path)
+
+    try:
+        parsed = parse_efatura_batch(content, filename=batch.original_filename)
+    except InvalidEFaturaError as exc:
+        batch.status = ImportBatchStatus.FAILED
+        batch.row_count = 0
+        batch.error_count = 1
+        batch.errors = [
+            FileError(filename=batch.original_filename or "", message=str(exc)).model_dump()
+        ]
+        await record(
+            session,
+            org_id=batch.org_id,
+            actor="system",
+            action="import_batch.process",
+            entity="ImportBatch",
+            entity_id=batch.id,
+            payload={"status": "failed", "reason": str(exc)},
+        )
+        await session.commit()
+        return
+
+    persisted = await persist_invoices(
+        session, batch.org_id, parsed.invoices, import_batch_id=batch.id
+    )
+    cashflow_entries = await mark_invoices_as_cashflow_entries(session, persisted.created_invoices)
+
+    errors: list[FileError | InvoiceError] = [*parsed.errors, *persisted.errors]
+    batch.status = ImportBatchStatus.DONE
+    batch.row_count = len(parsed.invoices)
+    batch.error_count = len(errors)
+    batch.errors = [e.model_dump() for e in errors] if errors else None
+
+    await record(
+        session,
+        org_id=batch.org_id,
+        actor="system",
+        action="import_batch.process",
+        entity="ImportBatch",
+        entity_id=batch.id,
+        payload={
+            "status": "done",
+            "row_count": batch.row_count,
+            "error_count": batch.error_count,
+            "created_count": len(persisted.created_invoices),
+            "skipped_count": persisted.skipped_count,
+            "cashflow_entries_count": len(cashflow_entries),
+        },
+    )
+    await session.commit()
+
+
+@celery_app.task(name="ingestion.process_efatura_batch")  # type: ignore[untyped-decorator]
+def process_efatura_batch(import_batch_id: str) -> None:
+    async def _run() -> None:
+        async with AsyncSessionLocal() as session:
+            await run_efatura_batch(session, UUID(import_batch_id))
 
     asyncio.run(_run())
