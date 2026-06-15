@@ -41,3 +41,13 @@ def _upload_bytes_sync(key: str, data: bytes, content_type: str | None) -> None:
 async def upload_bytes(key: str, data: bytes, content_type: str | None = None) -> None:
     """Upload raw bytes to the configured bucket under `key`."""
     await asyncio.to_thread(_upload_bytes_sync, key, data, content_type)
+
+
+def _download_bytes_sync(key: str) -> bytes:
+    response = get_s3_client().get_object(Bucket=settings.minio_bucket, Key=key)
+    return response["Body"].read()  # type: ignore[no-any-return]
+
+
+async def download_bytes(key: str) -> bytes:
+    """Download raw bytes for `key` from the configured bucket."""
+    return await asyncio.to_thread(_download_bytes_sync, key)

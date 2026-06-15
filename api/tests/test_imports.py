@@ -1,3 +1,4 @@
+import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,12 +8,14 @@ from app.core.storage import ensure_bucket, get_s3_client
 from app.db.session import org_scoped
 from app.main import app
 from app.models import ImportBatch, Organization
+from app.workers.tasks import process_import_batch
 
 
 async def test_create_import_uploads_to_minio_and_creates_batch(
-    db_session: AsyncSession, org: Organization
+    db_session: AsyncSession, org: Organization, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await ensure_bucket()
+    monkeypatch.setattr(process_import_batch, "delay", lambda *args, **kwargs: None)
     csv_bytes = b"date,description,amount\n2026-01-01,Test,100.00\n"
 
     app.dependency_overrides[get_current_org_id] = lambda: org.id

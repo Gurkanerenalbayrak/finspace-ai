@@ -10,6 +10,7 @@ from app.db.session import get_db
 from app.models import ImportBatch
 from app.models.enums import ImportBatchStatus, TransactionSource
 from app.schemas.import_batch import ImportBatchRead
+from app.workers.tasks import process_import_batch
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
@@ -58,4 +59,5 @@ async def create_import(
     # The second flush (above) UPDATEs file_path, which expires updated_at
     # via its onupdate=func.now() server default — reload before serializing.
     await session.refresh(batch)
+    process_import_batch.delay(str(batch.id))
     return batch
