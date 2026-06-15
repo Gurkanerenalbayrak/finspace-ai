@@ -1,5 +1,6 @@
 from uuid import UUID
 
+import structlog
 from fastapi import Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,4 +24,5 @@ async def get_current_org_id(session: AsyncSession = Depends(get_db)) -> UUID:
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "No organization configured. Run `uv run python -m scripts.seed`.",
         )
+    structlog.contextvars.bind_contextvars(org_id=str(org_id))
     return org_id

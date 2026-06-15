@@ -8,6 +8,10 @@ from app.api.v1.imports import router as imports_router
 from app.config import settings
 from app.core.health import check_database, check_redis
 from app.core.storage import ensure_bucket
+from app.observability.logging import configure_logging
+from app.observability.middleware import RequestContextMiddleware
+
+configure_logging()
 
 
 @asynccontextmanager
@@ -17,6 +21,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 
 
 app = FastAPI(title="Finspace API", lifespan=lifespan)
+app.add_middleware(RequestContextMiddleware)
 
 app.include_router(imports_router, prefix="/api/v1")
 
