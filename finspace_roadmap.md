@@ -107,7 +107,7 @@ finspace/
 
 ### Hafta 4 — e-Fatura (GİB) + gözlemlenebilirlik
 
-- [ ] **T4.1** `ingestion/efatura_parser.py` — UBL-TR 1.2 XML faturalarını parse et (satıcı/alıcı vergi no, fatura no, tarih, KDV, kalemler). Başta manuel XML/zip yükleme (entegratör API'si Faz 2).
+- [x] **T4.1** `ingestion/efatura_parser.py` — UBL-TR 1.2 XML faturalarını parse et (satıcı/alıcı vergi no, fatura no, tarih, KDV, kalemler). Başta manuel XML/zip yükleme (entegratör API'si Faz 2). _(Saf parser, DB/Celery yok — T3.2 ile aynı rol. Stdlib `xml.etree.ElementTree`+`zipfile`, yeni bağımlılık yok. `parse_efatura_batch(content, filename) -> EFaturaParseResult(invoices, errors)`; tek `.xml` bozuksa `InvalidEFaturaError` (T3.2'deki `UnknownTemplateError` ile aynı rol — batch fail), `.zip` içindeki bozuk üyeler `errors`'a (dosya-seviyesi tolerans), diğerleri işlenir. UBL-TR standart `cac:`/`cbc:` element yolları (kullanıcı onayladı); satır `tax_rate` eksikse `Decimal("0")` (KDV istisnası). 5 yeni test, 34/34 yeşil.)_
 - [ ] **T4.2** Fatura → `Invoice` + `InvoiceLine`; karşı taraf çözümleme (`Counterparty` upsert, vergi no anahtar).
 - [ ] **T4.3** Faturaları nakit akışı projeksiyonu için `CashflowEntry` (beklenen giriş/çıkış, vade tarihi) olarak da işaretle.
 - [ ] **T4.4** Celery task `process_efatura_batch`; CSV ile aynı batch/idempotency deseni.
