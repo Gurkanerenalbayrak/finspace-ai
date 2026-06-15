@@ -1,0 +1,14 @@
+name: garanti_csv
+display_name: "Garanti BBVA tarzı CSV (işaretli Tutar)"
+file_type: csv
+delimiter: ";"
+encoding: "cp1254"
+decimal_separator: ","
+thousands_separator: "."
+date_format: "%d/%m/%Y"
+header_row: 0
+columns:
+  value_date: ["İşlem Tarihi", "Tarih"]
+  description: ["Açıklama", "İşlem Açıklaması"]
+  amount: ["Tutar"]
+  balance: ["Bakiye"]

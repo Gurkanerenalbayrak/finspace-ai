@@ -1,0 +1,12 @@
+name: yapikredi_xlsx
+display_name: "Yapı Kredi tarzı XLSX (üstte hesap özeti, Borç/Alacak)"
+file_type: xlsx
+decimal_separator: "."
+date_format: "%d.%m.%Y"
+header_row: 3
+columns:
+  value_date: ["Tarih", "İşlem Tarihi"]
+  description: ["Açıklama"]
+  debit: ["Borç"]
+  credit: ["Alacak"]
+  balance: ["Bakiye"]

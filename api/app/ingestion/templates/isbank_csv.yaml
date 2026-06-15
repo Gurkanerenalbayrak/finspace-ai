@@ -1,0 +1,15 @@
+name: isbank_csv
+display_name: "İş Bankası tarzı CSV (Borç/Alacak)"
+file_type: csv
+delimiter: ";"
+encoding: "cp1254"
+decimal_separator: ","
+thousands_separator: "."
+date_format: "%d.%m.%Y"
+header_row: 0
+columns:
+  value_date: ["Tarih", "İşlem Tarihi"]
+  description: ["Açıklama", "İşlem Açıklaması"]
+  debit: ["Borç"]
+  credit: ["Alacak"]
+  balance: ["Bakiye"]
