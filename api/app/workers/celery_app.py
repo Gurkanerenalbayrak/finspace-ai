@@ -2,6 +2,7 @@ import time
 from typing import Any
 
 from celery import Celery
+from celery.schedules import crontab
 from celery.signals import task_failure, task_postrun, task_prerun, worker_init
 from prometheus_client import start_http_server
 
@@ -16,6 +17,13 @@ celery_app = Celery(
     backend=settings.redis_url,
     include=["app.workers.tasks"],
 )
+
+celery_app.conf.beat_schedule = {
+    "refresh-mvs-every-15min": {
+        "task": "workers.refresh_materialized_views",
+        "schedule": crontab(minute="*/15"),
+    },
+}
 
 _task_start_times: dict[str, float] = {}
 

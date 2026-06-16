@@ -1,6 +1,7 @@
 import asyncio
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record
@@ -91,6 +92,7 @@ async def run_import_batch(session: AsyncSession, import_batch_id: UUID) -> None
     )
     await session.commit()
     IMPORT_BATCHES_TOTAL.labels(source=batch.source.value, status=batch.status.value).inc()
+    refresh_materialized_views.delay()
 
 
 @celery_app.task(name="ingestion.process_import_batch")  # type: ignore[untyped-decorator]
@@ -171,6 +173,7 @@ async def run_efatura_batch(session: AsyncSession, import_batch_id: UUID) -> Non
     )
     await session.commit()
     IMPORT_BATCHES_TOTAL.labels(source=batch.source.value, status=batch.status.value).inc()
+    refresh_materialized_views.delay()
 
 
 @celery_app.task(name="ingestion.process_efatura_batch")  # type: ignore[untyped-decorator]
@@ -178,5 +181,23 @@ def process_efatura_batch(import_batch_id: str) -> None:
     async def _run() -> None:
         async with AsyncSessionLocal() as session:
             await run_efatura_batch(session, UUID(import_batch_id))
+
+    asyncio.run(_run())
+
+
+_MATERIALIZED_VIEWS = [
+    "mv_daily_cash_position",
+    "mv_cashflow_by_category",
+    "mv_ar_aging",
+]
+
+
+@celery_app.task(name="workers.refresh_materialized_views")  # type: ignore[untyped-decorator]
+def refresh_materialized_views() -> None:
+    async def _run() -> None:
+        async with AsyncSessionLocal() as session:
+            for mv in _MATERIALIZED_VIEWS:
+                await session.execute(text(f"REFRESH MATERIALIZED VIEW {mv}"))
+            await session.commit()
 
     asyncio.run(_run())

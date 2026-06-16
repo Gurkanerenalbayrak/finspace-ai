@@ -5,7 +5,11 @@ from fastapi import FastAPI, status
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
+from app.api.v1.accounts import router as accounts_router
+from app.api.v1.cashflow import router as cashflow_router
 from app.api.v1.imports import router as imports_router
+from app.api.v1.invoices import router as invoices_router
+from app.api.v1.transactions import router as transactions_router
 from app.config import settings
 from app.core.health import check_database, check_redis
 from app.core.storage import ensure_bucket
@@ -25,6 +29,10 @@ app = FastAPI(title="Finspace API", lifespan=lifespan)
 app.add_middleware(RequestContextMiddleware)
 
 app.include_router(imports_router, prefix="/api/v1")
+app.include_router(accounts_router, prefix="/api/v1")
+app.include_router(transactions_router, prefix="/api/v1")
+app.include_router(invoices_router, prefix="/api/v1")
+app.include_router(cashflow_router, prefix="/api/v1")
 
 
 @app.get("/healthz")
