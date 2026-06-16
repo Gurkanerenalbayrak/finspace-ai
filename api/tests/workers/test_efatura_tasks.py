@@ -207,3 +207,20 @@ async def test_reimport_same_efatura_does_not_duplicate(db_session: AsyncSession
         assert len(entries) == 1
     finally:
         await _cleanup_org(db_session, organization)
+
+
+async def test_run_efatura_batch_increments_import_counter(db_session: AsyncSession) -> None:
+    from app.observability.metrics import IMPORT_BATCHES_TOTAL
+
+    organization = await _make_org(db_session, tax_id="5555555555")
+    try:
+        batch = await _make_batch(db_session, organization, _invoice_xml())
+
+        counter = IMPORT_BATCHES_TOTAL.labels(source="efatura", status="done")
+        before = counter._value.get()
+
+        await run_efatura_batch(db_session, batch.id)
+
+        assert counter._value.get() == before + 1
+    finally:
+        await _cleanup_org(db_session, organization)

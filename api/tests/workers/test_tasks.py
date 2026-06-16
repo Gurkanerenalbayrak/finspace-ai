@@ -114,3 +114,19 @@ async def test_reimport_same_file_does_not_duplicate_transactions(
     rows = (await db_session.execute(org_scoped(Transaction, org.id))).scalars().all()
     assert len(rows) == 2
     assert all(t.import_batch_id == batch1.id for t in rows)
+
+
+async def test_run_import_batch_increments_import_counter(
+    db_session: AsyncSession, org: Organization
+) -> None:
+    from app.observability.metrics import IMPORT_BATCHES_TOTAL
+
+    content = _isbank_csv("01.01.2026;Kira Ödemesi;1.500,00;;8.500,00\n")
+    batch = await _make_batch(db_session, org, content)
+
+    counter = IMPORT_BATCHES_TOTAL.labels(source="bank_csv", status="done")
+    before = counter._value.get()
+
+    await run_import_batch(db_session, batch.id)
+
+    assert counter._value.get() == before + 1

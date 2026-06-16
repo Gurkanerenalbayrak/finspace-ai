@@ -14,6 +14,7 @@ from app.ingestion.efatura_persister import InvoiceError, persist_invoices
 from app.ingestion.normalizer import normalize_rows
 from app.models import ImportBatch, Organization
 from app.models.enums import ImportBatchStatus
+from app.observability.metrics import IMPORT_BATCHES_TOTAL
 from app.workers.celery_app import celery_app
 
 
@@ -51,6 +52,7 @@ async def run_import_batch(session: AsyncSession, import_batch_id: UUID) -> None
             payload={"status": "failed", "reason": str(exc)},
         )
         await session.commit()
+        IMPORT_BATCHES_TOTAL.labels(source=batch.source.value, status=batch.status.value).inc()
         return
 
     org = await session.get(Organization, batch.org_id)
@@ -88,6 +90,7 @@ async def run_import_batch(session: AsyncSession, import_batch_id: UUID) -> None
         },
     )
     await session.commit()
+    IMPORT_BATCHES_TOTAL.labels(source=batch.source.value, status=batch.status.value).inc()
 
 
 @celery_app.task(name="ingestion.process_import_batch")  # type: ignore[untyped-decorator]
@@ -136,6 +139,7 @@ async def run_efatura_batch(session: AsyncSession, import_batch_id: UUID) -> Non
             payload={"status": "failed", "reason": str(exc)},
         )
         await session.commit()
+        IMPORT_BATCHES_TOTAL.labels(source=batch.source.value, status=batch.status.value).inc()
         return
 
     persisted = await persist_invoices(
@@ -166,6 +170,7 @@ async def run_efatura_batch(session: AsyncSession, import_batch_id: UUID) -> Non
         },
     )
     await session.commit()
+    IMPORT_BATCHES_TOTAL.labels(source=batch.source.value, status=batch.status.value).inc()
 
 
 @celery_app.task(name="ingestion.process_efatura_batch")  # type: ignore[untyped-decorator]

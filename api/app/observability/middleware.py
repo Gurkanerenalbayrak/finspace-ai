@@ -6,6 +6,8 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.observability.metrics import HTTP_REQUEST_DURATION_SECONDS
+
 logger = structlog.get_logger()
 
 
@@ -17,7 +19,13 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
         start = time.perf_counter()
         response = await call_next(request)
-        duration_ms = round((time.perf_counter() - start) * 1000, 2)
+        duration = time.perf_counter() - start
+
+        HTTP_REQUEST_DURATION_SECONDS.labels(
+            method=request.method,
+            path=request.url.path,
+            status_code=str(response.status_code),
+        ).observe(duration)
 
         response.headers["x-request-id"] = request_id
         logger.info(
@@ -25,6 +33,6 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             method=request.method,
             path=request.url.path,
             status_code=response.status_code,
-            duration_ms=duration_ms,
+            duration_ms=round(duration * 1000, 2),
         )
         return response
