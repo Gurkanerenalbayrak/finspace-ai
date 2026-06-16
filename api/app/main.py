@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from app.api.v1.accounts import router as accounts_router
+from app.api.v1.auth import router as auth_router
 from app.api.v1.cashflow import router as cashflow_router
 from app.api.v1.imports import router as imports_router
 from app.api.v1.invoices import router as invoices_router
@@ -28,6 +29,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 app = FastAPI(title="Finspace API", lifespan=lifespan)
 app.add_middleware(RequestContextMiddleware)
 
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(imports_router, prefix="/api/v1")
 app.include_router(accounts_router, prefix="/api/v1")
 app.include_router(transactions_router, prefix="/api/v1")

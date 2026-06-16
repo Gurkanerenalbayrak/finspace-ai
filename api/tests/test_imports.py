@@ -3,22 +3,25 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.core.deps import get_current_org_id
+from app.core.deps import get_current_user
 from app.core.storage import ensure_bucket, get_s3_client
 from app.db.session import org_scoped
 from app.main import app
-from app.models import ImportBatch, Organization
+from app.models import ImportBatch, Organization, User
 from app.workers.tasks import process_efatura_batch, process_import_batch
 
 
 async def test_create_import_uploads_to_minio_and_creates_batch(
-    db_session: AsyncSession, org: Organization, monkeypatch: pytest.MonkeyPatch
+    db_session: AsyncSession,
+    org: Organization,
+    user: User,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     await ensure_bucket()
     monkeypatch.setattr(process_import_batch, "delay", lambda *args, **kwargs: None)
     csv_bytes = b"date,description,amount\n2026-01-01,Test,100.00\n"
 
-    app.dependency_overrides[get_current_org_id] = lambda: org.id
+    app.dependency_overrides[get_current_user] = lambda: user
     try:
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -27,7 +30,7 @@ async def test_create_import_uploads_to_minio_and_creates_batch(
                 files={"file": ("statement.csv", csv_bytes, "text/csv")},
             )
     finally:
-        app.dependency_overrides.pop(get_current_org_id, None)
+        app.dependency_overrides.pop(get_current_user, None)
 
     assert response.status_code == 201
     body = response.json()
@@ -46,7 +49,10 @@ async def test_create_import_uploads_to_minio_and_creates_batch(
 
 
 async def test_create_import_with_efatura_source_dispatches_efatura_task(
-    db_session: AsyncSession, org: Organization, monkeypatch: pytest.MonkeyPatch
+    db_session: AsyncSession,
+    org: Organization,
+    user: User,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     await ensure_bucket()
 
@@ -57,7 +63,7 @@ async def test_create_import_with_efatura_source_dispatches_efatura_task(
     )
     monkeypatch.setattr(process_import_batch, "delay", lambda batch_id: bank_calls.append(batch_id))
 
-    app.dependency_overrides[get_current_org_id] = lambda: org.id
+    app.dependency_overrides[get_current_user] = lambda: user
     try:
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -67,7 +73,7 @@ async def test_create_import_with_efatura_source_dispatches_efatura_task(
                 data={"source": "efatura"},
             )
     finally:
-        app.dependency_overrides.pop(get_current_org_id, None)
+        app.dependency_overrides.pop(get_current_user, None)
 
     assert response.status_code == 201
     body = response.json()
@@ -81,11 +87,13 @@ async def test_create_import_with_efatura_source_dispatches_efatura_task(
 
 
 async def test_create_import_rejects_empty_file(
-    db_session: AsyncSession, org: Organization
+    db_session: AsyncSession,
+    org: Organization,
+    user: User,
 ) -> None:
     await ensure_bucket()
 
-    app.dependency_overrides[get_current_org_id] = lambda: org.id
+    app.dependency_overrides[get_current_user] = lambda: user
     try:
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -94,7 +102,7 @@ async def test_create_import_rejects_empty_file(
                 files={"file": ("empty.csv", b"", "text/csv")},
             )
     finally:
-        app.dependency_overrides.pop(get_current_org_id, None)
+        app.dependency_overrides.pop(get_current_user, None)
 
     assert response.status_code == 400
 

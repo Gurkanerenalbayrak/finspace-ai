@@ -7,13 +7,16 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.18.4",
     "asyncpg>=0.31.0",
+    "bcrypt>=4.0",
     "boto3>=1.43.29",
     "celery[redis]>=5.6.3",
+    "email-validator>=2.0",
     "fastapi>=0.136.3",
     "openpyxl>=3.1.5",
     "pandas>=3.0.3",
     "prometheus-client>=0.25.0",
     "pydantic-settings>=2.14.1",
+    "pyjwt>=2.9,<3",
     "python-multipart>=0.0.32",
     "pyyaml>=6.0.3",
     "redis>=6.4.0",
@@ -69,6 +72,11 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # pandas/openpyxl/pyyaml have no bundled stubs installed.
 module = ["pandas.*", "openpyxl.*", "yaml.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# bcrypt ships stubs but mypy may warn on bcrypt.*
+module = ["bcrypt.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

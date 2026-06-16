@@ -1,29 +1,29 @@
-from uuid import UUID
-
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record
-from app.core.deps import get_current_org_id
+from app.core.rbac import require_role
 from app.core.storage import upload_bytes
 from app.db.session import get_db
-from app.models import ImportBatch
-from app.models.enums import ImportBatchStatus, TransactionSource
+from app.models import ImportBatch, User
+from app.models.enums import ImportBatchStatus, TransactionSource, UserRole
 from app.schemas.import_batch import ImportBatchRead
 from app.workers.tasks import process_efatura_batch, process_import_batch
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
 MAX_UPLOAD_SIZE = 20 * 1024 * 1024  # 20 MB
+_require_owner_or_finance = require_role(UserRole.OWNER, UserRole.FINANCE)
 
 
 @router.post("", response_model=ImportBatchRead, status_code=status.HTTP_201_CREATED)
 async def create_import(
     file: UploadFile = File(...),
     source: TransactionSource = Form(TransactionSource.BANK_CSV),
-    org_id: UUID = Depends(get_current_org_id),
+    current_user: User = Depends(_require_owner_or_finance),
     session: AsyncSession = Depends(get_db),
 ) -> ImportBatch:
+    org_id = current_user.org_id
     content = await file.read()
     if not content:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Empty file")
@@ -47,7 +47,7 @@ async def create_import(
     await record(
         session,
         org_id=org_id,
-        actor="system",
+        actor=str(current_user.id),
         action="import_batch.create",
         entity="ImportBatch",
         entity_id=batch.id,

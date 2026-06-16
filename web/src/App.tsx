@@ -1,0 +1,47 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./lib/queryClient";
+import { useAuth } from "./hooks/useAuth";
+import { LoginPage } from "./pages/LoginPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { AppShell } from "./components/AppShell";
+
+function AppRoutes() {
+  const auth = useAuth();
+
+  if (auth.isAuthenticated && auth.user) {
+    return (
+      <Routes>
+        <Route
+          path="/*"
+          element={
+            <AppShell user={auth.user} onLogout={auth.logout}>
+              <Routes>
+                <Route path="/" element={<DashboardPage user={auth.user!} />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </AppShell>
+          }
+        />
+        <Route path="/login" element={<Navigate to="/" replace />} />
+      </Routes>
+    );
+  }
+
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage onLogin={auth.login} onRegister={auth.register} />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}

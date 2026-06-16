@@ -2,27 +2,31 @@ from uuid import UUID
 
 import structlog
 from fastapi import Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.security import decode_token
 from app.db.session import get_db
-from app.models import Organization
+from app.models import User
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 
-async def get_current_org_id(session: AsyncSession = Depends(get_db)) -> UUID:
-    """Resolve the org context for the current request.
-
-    Placeholder until T6.1 adds JWT auth: returns the oldest organization in
-    the database (the seeded demo org in dev/CI). T6.1 will swap this
-    implementation to read org_id from the verified token; endpoints
-    depending on `get_current_org_id` won't need to change.
-    """
-    stmt = select(Organization.id).order_by(Organization.created_at).limit(1)
-    org_id = await session.scalar(stmt)
-    if org_id is None:
+async def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    session: AsyncSession = Depends(get_db),
+) -> User:
+    payload = decode_token(token)
+    user = await session.get(User, UUID(str(payload["sub"])))
+    if user is None or not user.is_active:
         raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            "No organization configured. Run `uv run python -m scripts.seed`.",
+            status.HTTP_401_UNAUTHORIZED,
+            "User not found or inactive",
+            headers={"WWW-Authenticate": "Bearer"},
         )
-    structlog.contextvars.bind_contextvars(org_id=str(org_id))
-    return org_id
+    structlog.contextvars.bind_contextvars(org_id=str(user.org_id), user_id=str(user.id))
+    return user
+
+
+async def get_current_org_id(user: User = Depends(get_current_user)) -> UUID:
+    return user.org_id

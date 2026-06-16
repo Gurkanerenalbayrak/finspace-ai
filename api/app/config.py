@@ -8,7 +8,10 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://finspace:finspace@localhost:5432/finspace"
     redis_url: str = "redis://localhost:6379/0"
     anthropic_api_key: str | None = None
-    jwt_secret: str | None = None
+    jwt_secret: str = "dev-only-secret-change-in-production"
+    jwt_algorithm: str = "HS256"
+    jwt_expiry_minutes: int = 30
+    jwt_refresh_expiry_days: int = 7
 
     minio_endpoint_url: str = "http://localhost:9000"
     minio_access_key: str = "finspace"
