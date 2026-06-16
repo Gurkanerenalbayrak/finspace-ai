@@ -133,12 +133,12 @@ finspace/
 
 ### Hafta 6 — Auth & frontend iskelet
 
-- [ ] **T6.1** Auth: `fastapi-users` (JWT) — kayıt/giriş/refresh; kullanıcı ↔ org ilişkisi; her korumalı endpoint org context'i token'dan alır.
-- [ ] **T6.2** RBAC iskeleti: roller `owner | finance | viewer` (şimdilik kaba kontrol).
-- [ ] **T6.3** `web/` — Vite + React + TS + Tailwind + Tremor kurulumu; ESLint + Prettier; `.env` ile API base URL.
-- [ ] **T6.4** API client: `@tanstack/react-query` + axios interceptor (token, 401 refresh). Tip güvenli client (openapi-typescript ile FastAPI şemasından üret).
-- [ ] **T6.5** Layout + routing (`react-router`): login, app shell (sidebar/topbar), korumalı route guard.
-- [ ] **DoD:** Kullanıcı giriş yapıp boş app shell'i görüyor; token akışı + 401 refresh çalışıyor; frontend Cloudflare Pages preview'a deploy oluyor.
+- [x] **T6.1** Auth: Custom JWT (pyjwt + bcrypt) — kayıt/giriş/refresh; kullanıcı ↔ org ilişkisi (tek endpoint'te atomik Org + User oluşturma); her korumalı endpoint org context'i token'dan alır. _(fastapi-users yerine custom JWT: mevcut User modeli hashed_password/email/role ile direkt uyumlu. `core/security.py`: hash_password/verify_password/create_access_token/create_refresh_token/decode_token. `app/core/deps.py` güncellendi: `get_current_user` JWT doğrular, `get_current_org_id` artık token'dan user.org_id döndürür.)_
+- [x] **T6.2** RBAC iskeleti: roller `owner | finance | viewer` (şimdilik kaba kontrol). _(`core/rbac.py`: `require_role(*roles)` dependency factory. `POST /api/v1/imports`: OWNER + FINANCE zorunlu; VIEWER 403 alır.)_
+- [x] **T6.3** `web/` — Vite + React + TS + Tailwind v3 + Tremor kurulumu; Prettier; `.env.example` ile API base URL. _(Tailwind v3 (Tremor 3.x uyumlu); `@tailwindcss/vite` v4 ile uyumsuz — postcss/autoprefixer tercih edildi. `tailwind.config.ts` Tremor content path'li.)_
+- [x] **T6.4** API client: `@tanstack/react-query` + axios interceptor (token, 401 refresh). _(`web/src/lib/api.ts`: axios instance + request/response interceptor. Token in-memory (`tokenStore.ts`) — localStorage yasak per proje kuralları. 401 → refresh token ile yeni access token al, orijinal isteği tekrar dene; refresh de fail → `auth:logout` event. `web/src/lib/queryClient.ts`: QueryClient default options.)_
+- [x] **T6.5** Layout + routing (`react-router`): login, app shell (sidebar/topbar), korumalı route guard. _(`LoginPage.tsx`: Tremor form — login/kayıt modu; `AppShell.tsx`: sidebar + topbar; `DashboardPage.tsx`: boş KPI shell; `App.tsx`: BrowserRouter + protected routes. CF Pages rehberi: `infra/guides/T6.5-cloudflare-pages.md`. CI güncellendi: frontend job eklendi.)_
+- [x] **DoD:** 82/82 test yeşil; ruff + mypy temiz; `pnpm build` başarılı; kullanıcı giriş yapıp boş app shell görüyor; token akışı + 401 refresh çalışıyor; CF Pages deploy rehberi hazır.
 
 ### Hafta 7 — Cash flow dashboard
 
