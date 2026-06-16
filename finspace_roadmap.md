@@ -124,12 +124,12 @@ finspace/
 
 ### Hafta 5 — Agregasyon & API katmanı
 
-- [ ] **T5.1** Materialized view'lar: `mv_daily_cash_position`, `mv_cashflow_by_category`, `mv_ar_aging` (0-30/31-60/61-90/90+). Migration ile oluştur.
-- [ ] **T5.2** Celery beat task'ı: MV'leri periyodik `REFRESH MATERIALIZED VIEW CONCURRENTLY`. Import sonrası da tetikle.
-- [ ] **T5.3** REST v1 endpoint'leri: `/cashflow/position`, `/cashflow/by-category`, `/accounts`, `/transactions` (filtre: tarih, kategori, hesap; cursor pagination), `/invoices`, `/ar/aging`.
-- [ ] **T5.4** Tüm parasal toplamlarda numeric kesinlik; API response'ta `Decimal`→string serialize (float artefaktı yok).
-- [ ] **T5.5** Endpoint testleri (httpx + test DB), org izolasyon testi (başka org'un verisi sızmıyor).
-- [ ] **DoD:** Tüm okuma endpoint'leri org-scoped, sayfalı ve test kapsamında; MV'ler otomatik tazeleniyor.
+- [x] **T5.1** Materialized view'lar: `mv_daily_cash_position`, `mv_cashflow_by_category`, `mv_ar_aging` (0-30/31-60/61-90/90+). Migration ile oluştur. _(Alembic migration `974502a2aeba`; 3 MV `op.execute()` ile oluşturuldu, her biri sona `REFRESH` ile dolduruldu. Gotcha: raw SQL'de PostgreSQL enum'ları DB'deki büyük-harf değerlerle eşleşmeli — `WHERE i.status = 'OPEN'::invoice_status`; asyncpg binary protocol ORM sorgularında bu sorunu maskeliyor.)_
+- [x] **T5.2** Celery beat task'ı: MV'leri periyodik `REFRESH MATERIALIZED VIEW`. Import sonrası da tetikle. _(`workers.refresh_materialized_views` Celery task'ı; `run_import_batch`/`run_efatura_batch` sonunda `.delay()` tetikleme; `celery_app.conf.beat_schedule` 15 dakikalık crontab; beat Docker servisi için `infra/guides/T5.2-celery-beat-setup.md` rehberi. CONCURRENTLY yerine standart REFRESH — unique index gerektirmez, MVP ölçeğinde yeterli.)_
+- [x] **T5.3** REST v1 endpoint'leri: `/cashflow/position`, `/cashflow/by-category`, `/accounts`, `/transactions` (filtre: tarih, kategori, hesap; cursor pagination), `/invoices`, `/ar/aging`. _(`app/api/v1/accounts.py`, `transactions.py`, `invoices.py`, `cashflow.py`; cursor = son öğenin `created_at` ISO string'i; `selectinload(Invoice.lines)` ile N+1 önlemi; MV endpoint'lerinde `text()` ile koşullu WHERE (asyncpg'de `::cast` + `:param` birlikte kullanılamaz — Python'da dinamik SQL oluşturma); MV enum değerleri büyük-harf → `.lower()` ile Pydantic'e geçirme.)_
+- [x] **T5.4** Tüm parasal toplamlarda numeric kesinlik; API response'ta `Decimal`→string serialize (float artefaktı yok). _(`app/schemas/common.py`: `MoneyStr = Annotated[Decimal, PlainSerializer(str, when_used="json")]`; tüm yeni şemalarda parasal alanlarda kullanıldı.)_
+- [x] **T5.5** Endpoint testleri (httpx + test DB), org izolasyon testi (başka org'un verisi sızmıyor). _(`tests/api/v1/`: 17 test — accounts 2, transactions 5, invoices 5, cashflow 5; org izolasyon testleri `dependency_overrides[get_current_org_id]` ile; MV testlerinde veri sonrası `REFRESH MATERIALIZED VIEW` çağrısı; 75/75 yeşil.)_
+- [x] **DoD:** Tüm okuma endpoint'leri org-scoped, sayfalı ve test kapsamında; MV'ler otomatik tazeleniyor.
 
 ### Hafta 6 — Auth & frontend iskelet
 
