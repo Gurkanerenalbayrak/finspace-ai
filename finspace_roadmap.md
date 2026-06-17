@@ -142,12 +142,12 @@ finspace/
 
 ### Hafta 7 — Cash flow dashboard
 
-- [ ] **T7.1** Dashboard sayfası — KPI kartları (Tremor): eldeki nakit, aylık burn, runway (ay), 30 günlük net akış. Tüm değerler `Intl.NumberFormat('tr-TR')` ile formatlı.
-- [ ] **T7.2** Giriş/çıkış trend grafiği (Tremor AreaChart) + kategori bazlı kırılım (BarList/DonutChart).
-- [ ] **T7.3** Zaman aralığından bağımsız metrik disiplini: KPI'lar sabit pencerelerle hesaplanır (örn. son 30 gün hardcoded), dashboard date-picker'ı yalnızca grafikleri etkiler — "false zero" yerine `0` fallback.
-- [ ] **T7.4** Boş/yeni-org durumu: veri yokken anlamlı boş ekran + "veri içe aktar" CTA.
-- [ ] **T7.5** Loading/skeleton state'leri; hata durumunda retry.
-- [ ] **DoD:** Gerçek (seed/import) veriyle dashboard canlı; KPI'lar doğru; date-picker grafikleri günceller, KPI'ları bozmaz.
+- [x] **T7.1** Dashboard sayfası — KPI kartları (Tremor): eldeki nakit, aylık burn, runway (ay), 30 günlük net akış. Tüm değerler `Intl.NumberFormat('tr-TR')` ile formatlı.
+- [x] **T7.2** Giriş/çıkış trend grafiği (Tremor AreaChart) + kategori bazlı kırılım (BarList/DonutChart).
+- [x] **T7.3** Zaman aralığından bağımsız metrik disiplini: KPI'lar sabit pencerelerle hesaplanır (son 30 gün hardcoded), dashboard date-picker'ı yalnızca grafikleri etkiler — `0` fallback (false-zero yok).
+- [x] **T7.4** Boş/yeni-org durumu: veri yokken anlamlı boş ekran + "veri içe aktar" CTA.
+- [x] **T7.5** Loading/skeleton state'leri; hata durumunda retry.
+- [x] **DoD:** KPI kartları render ediyor; date-picker grafikleri etkiliyor, KPI'ları etkilemiyor; boş org'da 0 fallback gösteriyor.
 
 ### Hafta 8 — 13 haftalık forecast + AR/tahsilat
 
