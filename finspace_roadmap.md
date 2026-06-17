@@ -151,13 +151,13 @@ finspace/
 
 ### Hafta 8 — 13 haftalık forecast + AR/tahsilat
 
-- [ ] **T8.1** `forecast/engine.py` — 13 haftalık nakit projeksiyonu: (a) tekrar eden kalem tespiti (geçmiş işlemlerden periyodik pattern), (b) planlı kalemler (vadesi gelecek faturalar = CashflowEntry), (c) istatistiksel trend (hareketli ortalama). Senaryo: baz / iyimser / kötümser.
-- [ ] **T8.2** `/forecast/cashflow?weeks=13` endpoint'i + haftalık projeksiyon + güven aralığı.
-- [ ] **T8.3** Frontend: forecast sayfası — 13 haftalık çizgi grafiği (gerçek vs projeksiyon), senaryo seçici, "nakit ne zaman X'in altına düşer" uyarı bandı.
-- [ ] **T8.4** AR/tahsilat: aging tablosu + riske göre öncelikli tahsilat worklist'i (tutar × gecikme gün). `/ar/worklist` endpoint'i.
-- [ ] **T8.5** Tahsilat hatırlatma taslağı: seçili faturaya manuel "hatırlatma metni üret" (basit şablon; AI entegrasyonu Ay 3).
-- [ ] **T8.6** FX/kur maruziyeti (TR quick-win, mevcut veriyle): işlemleri/faturaları para birimine göre grupla, TL karşılığını ve toplam döviz maruziyetini göster. `/fx/exposure` endpoint'i + dashboard kartı. (Zamanlama uyarısı + hedge önerisi Faz 2'de — bkz. §8 fikir G.)
-- [ ] **DoD:** Forecast sayfası 13 haftalık projeksiyonu gösteriyor; AR worklist öncelik sırasıyla geliyor; FX maruziyet kartı para birimi kırılımını + TL karşılığını gösteriyor; demo akışı baştan sona çalışıyor.
+- [x] **T8.1** `forecast/engine.py` — 13 haftalık nakit projeksiyonu: (a) tekrar eden kalem tespiti (geçmiş işlemlerden periyodik pattern), (b) planlı kalemler (vadesi gelecek faturalar = CashflowEntry), (c) istatistiksel trend (hareketli ortalama). Senaryo: baz / iyimser / kötümser.
+- [x] **T8.2** `/forecast/cashflow?weeks=13` endpoint'i + haftalık projeksiyon + güven aralığı.
+- [x] **T8.3** Frontend: forecast sayfası — 13 haftalık çizgi grafiği (gerçek vs projeksiyon), senaryo seçici, "nakit ne zaman X'in altına düşer" uyarı bandı.
+- [x] **T8.4** AR/tahsilat: aging tablosu + riske göre öncelikli tahsilat worklist'i (tutar × gecikme gün). `/ar/worklist` endpoint'i.
+- [x] **T8.5** Tahsilat hatırlatma taslağı: seçili faturaya manuel "hatırlatma metni üret" (basit şablon; AI entegrasyonu Ay 3).
+- [x] **T8.6** FX/kur maruziyeti (TR quick-win, mevcut veriyle): işlemleri/faturaları para birimine göre grupla, TL karşılığını ve toplam döviz maruziyetini göster. `/fx/exposure` endpoint'i + dashboard kartı. (Zamanlama uyarısı + hedge önerisi Faz 2'de — bkz. §8 fikir G.)
+- [x] **DoD:** Forecast sayfası 13 haftalık projeksiyonu gösteriyor; AR worklist öncelik sırasıyla geliyor; FX maruziyet kartı para birimi kırılımını + TL karşılığını gösteriyor; demo akışı baştan sona çalışıyor.
 
 ---
 
