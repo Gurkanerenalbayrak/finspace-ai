@@ -1,10 +1,10 @@
 # Finspace.ai — MVP Geliştirme Yol Haritası & Görev Listesi
 
-> Bu doküman doğrudan Claude Code'a beslenmek üzere hazırlanmıştır. Her görev mümkün olduğunca atomik, doğrulanabilir (DoD'li) ve dosya/komut seviyesinde somut tutulmuştur. Türkiye KOBİ/startup segmentine yönelik "AI CFO" ürününün ilk 3 aylık (12 hafta) MVP'sini kapsar.
+> Bu doküman doğrudan Claude Code'a beslenmek üzere hazırlanmıştır. Her görev mümkün olduğunca atomik, doğrulanabilir (DoD'li) ve dosya/komut seviyesinde somut tutulmuştur. Türkiye KOBİ/startup segmentine yönelik "AI CFO" ürününün ilk 6 aylık (24 hafta) yol haritasını kapsar.
 >
-> **Yapı:** §1–7 = inşa edilebilir MVP planı (gün 1'de başlanabilir). §8 = MVP sonrası genişletilmiş ürün vizyonu (MVP → 6 ay → 18 ay) ve rakip/kurumsal analizinden damıtılmış farklılaşma fikirleri (A–H) + mermaid haritası.
+> **Yapı:** §1–7 = inşa edilebilir 24 haftalık plan (gün 1'de başlanabilir). §8 = MVP sonrası genişletilmiş ürün vizyonu (MVP → 6 ay → 18 ay) ve rakip/kurumsal analizinden damıtılmış farklılaşma fikirleri (A–H) + mermaid haritası.
 >
-> Sürüm: v2 · Kapsam: Finspace.ai
+> Sürüm: v3 · Kapsam: Finspace.ai
 
 ---
 
@@ -206,7 +206,7 @@ finspace/
 
 ---
 
-## 5. Detaylı 12 haftalık roadmap tablosu
+## 5. Detaylı 24 haftalık roadmap tablosu
 
 | Hafta | Faz | Ana teknik görevler | Ürün çıktısı | Tamamlanma kriteri (DoD) |
 |---|---|---|---|---|
@@ -222,10 +222,173 @@ finspace/
 | 10 | AI | Alert dispatcher (Slack/e-posta/webhook), yaşam döngüsü, throttle, alert inbox | Anomali → alert | Yüksek-severity alert düşüyor; ack/resolve çalışıyor |
 | 11 | AI | Claude API client (Haiku+Sonnet), salt-okunur tool'lar, /ai/chat SSE, varyans yorumu, guardrail | AI CFO Q&A | Veriye dayalı, drill-down cevap; ham SQL yok |
 | 12 | AI | Onay kapısı, append-only audit, KVKK (retention/export/silme), güvenlik, k3s deploy, prod gözlem | Üretime hazır MVP | E2E akış k3s'te; audit+onay+KVKK aktif |
+| 13 | Tasarruf | Abonelik tespiti, mükerrer ödeme, fiyat artışı uyarısı, SavingsOpportunity modeli | Tasarruf zekası | Fırsatlar tespit ediliyor; "X TL tasarruf potansiyeli" UI'da |
+| 14 | Mutabakat | Banka-fatura eşleştirme (fuzzy), ReconciliationMatch modeli, onay/itiraz akışı | Banka mutabakatı | Otomatik eşleştirme çalışıyor; elle onay/itiraz AuditLog'da |
+| 15 | Agentic | AI dunning zinciri (nazik→resmi→ihtar), WhatsApp Business API, DunningSchedule, beat task | Otomatik tahsilat | Vadesi geçmiş fatura → AI mesaj → onay kapısı → gönder |
+| 16 | Simülasyon | What-if motor, /ai/simulate endpoint, senaryo grafikleri, chat simülasyon tool | Karar simülasyonu | "2 işe alım runway'i kaç hafta kısaltır?" çalışıyor |
+| 17 | Optimizasyon | Atıl nakit hesabı, FX zamanlama analizi, eşik bazlı FX alert, dashboard kartları | Nakit + FX optimize | Atıl nakit tahmini + FX uyarısı UI'da görünüyor |
+| 18 | Ödeme | Fatura ödeme kaydı, PaymentRecord modeli, e-fatura outbound XML, ödeme akışı | Kapalı döngü ödeme | Fatura ödenince CashflowEntry REALIZED; e-fatura XML üretiliyor |
+| 19 | Risk | Karşı taraf risk skorlama, kredi limiti önerisi, AR worklist risk entegrasyonu | Müşteri risk analizi | Risk skoru hesaplanıyor; yüksek riskli müşteri UI'da işaretli |
+| 20 | Ölçek | Query optimizasyonu (index'ler), connection pool tuning, chunked import, Redis cache, load test | Üretim sağlamlığı | p95 < 500ms / 50 eş zamanlı; büyük import chunk'lı çalışıyor |
+| 21 | Finans | Fatura finansmanı uygunluk motoru, FinancingApplication modeli, partner API adaptörü | Gömülü finansman | Uygunluk değerlendirme + stub partner başvuru akışı E2E |
+| 22 | Benchmark | Anonim agregat (DSO/burn/DSO), opt-in KVKK akışı, benchmark endpoint, AI yorum | Sektör karşılaştırma | Opt-in org kendi DSO'sunu sektör medyanıyla görüyor |
+| 23 | Vergi | KDV dönemsel hesap, TaxPeriod modeli, nakit zamanlama entegrasyonu, beyanname takvimi | KDV nakit motoru | KDV ödemesi forecast'e giriyor; 7 gün öncesi alert aktif |
+| 24 | GTM | Onboarding wizard, usage metering, plan limitleri, SLA dashboard, pip-audit CI, DR playbook | Üretime & satışa hazır | Onboarding çalışıyor; plan limitleri uygulanıyor; DR belgeli |
 
 ---
 
-## 6. Önerilen `CLAUDE.md` içeriği (Claude Code için)
+---
+
+## 4b. AY 4 — Tasarruf zekası + banka mutabakatı + agentic aksiyon + karar simülasyonu
+
+> Hedef: "Observe"den "do"ya geçiş. Somut ROI rakamı (kaç TL tasarruf), otomatik tahsilat zinciri, what-if simülasyon. Kullanıcı artık ürüne ödeme gerekçesi bulabiliyor.
+
+### Hafta 13 — Tasarruf zekası (abonelik tespiti + mükerrer ödeme + fiyat uyarısı)
+
+- [ ] **T13.1** `savings/subscription_detector.py` — tekrarlayan işlemleri tespit et: `(counterparty_id, amount_range, period)` üçlüsünde kümeleme (pandas groupby + IQR tolerance); "muhtemel abonelik" olarak işaretle, aylık/yıllık toplam TL. Aynı tutardaki işlem aynı karşı taraftan 2+ ay üst üste → subscription flag.
+- [ ] **T13.2** `savings/duplicate_payment_detector.py` — aynı fatura için yakın zaman aralığında (±3 gün) iki ödeme tespiti: `(org_id, counterparty_id, amount)` eşleşmesi; her mükerrer çift için `DuplicatePaymentAlert` oluştur.
+- [ ] **T13.3** `savings/price_increase_detector.py` — aynı tedarikçiden gelen faturalarda birim fiyat artışı: son 3 ay ortalama fatura tutarı vs önceki 3 ay; % artış ve TL delta hesapla; `PriceIncreaseAlert` oluştur (eşik: config per org, varsayılan %10).
+- [ ] **T13.4** `SavingsOpportunity` modeli (`opportunity_type: subscription/duplicate_payment/price_increase`, `potential_saving_amount Decimal`, `evidence JSONB`, `status: open/dismissed/actioned`) + Alembic migration. `org_id` + `created_at` zorunlu; Decimal/numeric(18,2).
+- [ ] **T13.5** Celery beat task `scan_savings_opportunities` (haftalık Pazar 02:00); import sonrası da tetikle. Bulunan fırsatlar `SavingsOpportunity` tablosuna upsert (aynı hafta ikinci kez çalışırsa mükerrer kayıt oluşturma). Özet `AuditLog`'a yaz.
+- [ ] **T13.6** `/savings/opportunities` endpoint (filtre: `opportunity_type`, `status`, tarih aralığı; org-scoped). `PATCH /savings/opportunities/{id}` — `dismiss` veya `action` güncelleme + AuditLog.
+- [ ] **T13.7** Frontend `SavingsPage`: üstte özet KPI kartı ("Bu ay X TL tasarruf potansiyeli"), altında Tremor `Table` ile fırsat listesi — tip rozeti, tutar, "Görmezden Gel / İncele" butonları. `useSavingsOpportunities()` hook.
+- [ ] **T13.8** Testler: `test_subscription_detector.py` (3 ay üst üste aynı tutar → flag, ayda bir → flag yok), `test_duplicate_payment.py`, `test_price_increase.py`; her biri unit + edge case.
+- [ ] **DoD:** Seed verisiyle 3 tip fırsat da tetikleniyor; UI'da görünüyor; `ruff` + `mypy` + `pytest` yeşil.
+
+### Hafta 14 — Banka mutabakatı (bank reconciliation)
+
+- [ ] **T14.1** `reconciliation/matcher.py` — banka `Transaction`'larını `Invoice`/`CashflowEntry` ile eşleştir. Eşleştirme algoritması: (1) tutar toleransı ±%1 (Decimal), (2) tarih penceresi ±3 takvim günü, (3) karşı taraf isim benzerliği (`difflib.SequenceMatcher` ≥ 0.7 veya `tax_id` tam eşleşme). Her eşleşmeye `match_score` (0–1) hesapla.
+- [ ] **T14.2** `ReconciliationMatch` modeli (`transaction_id FK`, `invoice_id FK nullable`, `cashflow_entry_id FK nullable`, `match_score numeric(5,4)`, `status: auto_matched/confirmed/disputed/unmatched`, `confirmed_by UUID nullable`, `confirmed_at nullable`) + migration. Bir `transaction_id` birden fazla `ReconciliationMatch` satırında olmamalı — unique constraint `(org_id, transaction_id)`.
+- [ ] **T14.3** `POST /reconciliation/run` — body: `{ date_from, date_to }` → Celery task `run_reconciliation(org_id, date_from, date_to)` tetikler; `ImportBatch` benzeri `status` izleme. Import sonrası da otomatik tetikle. AuditLog: `reconciliation.run`.
+- [ ] **T14.4** `/reconciliation/matches` (org-scoped, filtre: `status`, `date_range`, `score_min`). `POST /reconciliation/matches/{id}/confirm` (OWNER/FINANCE) ve `/dispute` (sebep metni body'de) — AuditLog, `confirmed_by` güncelle.
+- [ ] **T14.5** Frontend `ReconciliationPage`: üst satırda özet stat (eşleşen %, eşleşmeyen sayısı), altında filtrelenebilir tablo — her satırda transaction + fatura çifti, skor rozeti, "Onayla / İtiraz Et" butonu. `useReconciliation()` + `useConfirmMatch()` hooks.
+- [ ] **T14.6** Testler: `test_matcher.py` — tam eşleşme, tutar toleransı, tarih penceresi dışı, karşı taraf isim benzerliği, eşleşme yok; org izolasyon testi.
+- [ ] **DoD:** Otomatik eşleştirme çalışıyor; elle onay/itiraz AuditLog'a yazılıyor; eşleşmeyen işlemler listeleniyor; `ruff` + `mypy` + `pytest` yeşil.
+
+### Hafta 15 — Agentic aksiyon Faz 1 (AI dunning zinciri + WhatsApp)
+
+- [ ] **T15.1** `ai/dunning_agent.py` — AR aging'e göre dunning zinciri stratejisi oluştur: her müşteri için (1) 1–7 gün gecikme: nazik hatırlatma, (2) 8–14 gün: resmi talep, (3) 15+ gün: son ihtar. Claude Sonnet ile karşı taraf adı + tutar + gecikme gün sayısı → kişiselleştirilmiş Türkçe mesaj metni üret. Guardrail: mesaj org verisi dışında kaynak içeremez; çıktı yalnızca `message_text` ve `tone`.
+- [ ] **T15.2** `DunningSchedule` modeli (`invoice_id FK`, `counterparty_id FK`, `steps JSONB: [{step: 1, trigger_day: 1, tone: gentle, status: pending/sent/skipped}]`, `current_step int`, `status: active/completed/cancelled`) + migration.
+- [ ] **T15.3** `core/channels/whatsapp.py` — Meta Cloud API (WhatsApp Business) entegrasyonu: `send_whatsapp_message(to_phone, template_name, params) -> bool`; fallback: e-posta (`core/alerting.py`'deki mevcut `_dispatch_email_sync`). Telefon numarası `Counterparty.phone` alanından — alan yoksa fallback.
+- [ ] **T15.4** Celery beat task `process_dunning_schedules` (her gün 09:00); vadesi gelen adımlar için: AI mesaj üret → `ApprovalRequest` kuyruğuna ekle (aksiyon: `send_dunning_message`); onay sonrası `execute_dunning_step` task tetikle → WhatsApp/e-posta gönder → `DunningSchedule.steps[n].status = sent` → AuditLog.
+- [ ] **T15.5** `POST /ar/{invoice_id}/dunning/start` — seçili fatura için `DunningSchedule` oluştur (OWNER/FINANCE). `GET /ar/dunning/schedules` — aktif zincirler listesi. `POST /ar/dunning/schedules/{id}/cancel` — iptal + AuditLog.
+- [ ] **T15.6** Frontend `ARPage` genişletmesi: her worklist satırında "Dunning Başlat" butonu → modal (adım önizlemesi + "Başlat" onayı). `DunningStatusBadge` — active/completed/cancelled. `useDunningSchedules()` + `useStartDunning()` hooks.
+- [ ] **T15.7** Testler: `test_dunning_agent.py` (Claude mock ile mesaj üretimi), `test_whatsapp.py` (Meta API mock), `test_process_dunning_schedules.py` (beat task + step tetikleme + ApprovalRequest oluşturma), `test_dunning_endpoints.py`.
+- [ ] **DoD:** Vadesi geçmiş fatura için AI dunning mesajı oluşturulup onay kuyruğuna düşüyor; onay sonrası WhatsApp/e-posta gönderimi tetikleniyor; adım takibi çalışıyor; `ruff` + `mypy` + `pytest` yeşil.
+
+### Hafta 16 — Karar simülasyonu (what-if AI + forecast senaryoları)
+
+- [ ] **T16.1** `forecast/simulation.py` — what-if motor: `SimulationInput` listesini (type: `revenue_change/cost_change/one_time`, `amount: Decimal`, `start_week: int`, `end_week: int | None`, `label: str`) mevcut `forecast/engine.py` baz çıktısına üst katar; senaryo başına haftalık delta hesapla. Decimal kesinliği korunur.
+- [ ] **T16.2** `POST /ai/simulate` endpoint — body: `{ scenarios: list[SimulationInput] }` → `SimulationResult { base_forecast: list[WeeklyForecast], scenario_forecast: list[WeeklyForecast], crossover_week: int | null, runway_delta_weeks: float, scenarios_applied: int }`. OWNER/FINANCE rolü. AuditLog: `ai.simulation_run`.
+- [ ] **T16.3** AI simülasyon yorumu: her `SimulationResult` için Claude Haiku ile "Senaryo X runway'i 3 hafta kısaltıyor — B senaryosunu öneririm" tarzı Türkçe özet; token bütçesi ≤ 500 token; `AuditLog`'a token sayısı + maliyet.
+- [ ] **T16.4** `/ai/chat` tool entegrasyonu: `simulate_scenario` yeni tool (`tools.py`) — parametrik senaryo girişi → `POST /ai/simulate` çağrısı → sonucu yorumla; guardrail: model `amount` değerlerini kendisi üretemez, kullanıcıdan parse edilmeli.
+- [ ] **T16.5** Frontend `SimulationPage`: sol panel senaryo formu (+ Gelir Değişikliği, + Maliyet, + Tek Seferlik; her satır: etiket, tutar, başlangıç haftası); sağ panel Tremor `LineChart` — baz (düz çizgi) vs senaryo (noktalı); altında "Nakit X. haftada sıfıra iniyor" uyarı banner. `useSimulation()` hook. `SimulationInput` tipi `apiTypes.ts`'e eklenir.
+- [ ] **T16.6** Testler: `test_simulation_engine.py` — baz + tek senaryo + çoklu senaryo, crossover hesabı, runway delta, Decimal doğruluğu; `test_simulate_endpoint.py` — VIEWER 403, geçersiz senaryo tipi 422.
+- [ ] **DoD:** "2 kişi işe alsam runway ne olur?" sorusu chat üzerinden veya UI'dan çalışıyor; sonuç Decimal-kesin ve org-scoped; `ruff` + `mypy` + `pytest` yeşil.
+
+---
+
+## 4c. AY 5 — Atıl nakit + ödeme akışı + karşı taraf riski + üretim ölçeği
+
+> Hedef: İlk ödeme yapan müşterinin ihtiyaçları: tam ödeme döngüsü, risk görünürlüğü, yüksek yük altında sağlamlık.
+
+### Hafta 17 — Atıl nakit optimizasyonu + FX zamanlama uyarısı
+
+- [ ] **T17.1** `services/idle_cash.py` — atıl nakit tahmini: T8.2 `forecast/cashflow` çıktısından önümüzdeki 4 hafta içinde çıkış planlanmayan nakit miktarı (`expected_cash_out` = 0 haftalar). "Güvenli park edilebilecek tutar" = min(cari nakit, 4 haftalık serbest nakit) × config katsayısı (varsayılan 0.8). Decimal, org para birimi.
+- [ ] **T17.2** `/cashflow/idle-cash` endpoint — `{ estimated_idle_amount: Decimal, currency: str, horizon_weeks: 4, assumption: str, suggestions: list[str] }`. Öneriler statik config'den (faiz aracı kısa açıklama, ör. "vadeli mevduat", "repo") — gerçek oran bağlantısı yok (Faz 2). OWNER/FINANCE rolü.
+- [ ] **T17.3** `services/fx_timing.py` — FX işlem analizi: `Transaction.currency != Organization.base_currency` olanları tarih+tutar bazlı grupla; aynı dövizde giriş-çıkış çakışmasını tespit et (net pozisyon sıfırlanabilecek pencere). `FXTimingInsight { currency, net_exposure, closest_offset_window_days, potential_saving_estimate }` üret.
+- [ ] **T17.4** FX eşik uyarısı: `Organization.fx_exposure_threshold_pct` (varsayılan %20) aşılınca `Alert` tablosuna `alert_type=fx_exposure` kaydı → mevcut alert dispatcher (Slack/e-posta) tetikle. Throttle: aynı currency için 24 saatte bir.
+- [ ] **T17.5** `Organization` modeli güncellemesi: `fx_exposure_threshold_pct numeric(5,2) default 20` + `idle_cash_multiplier numeric(3,2) default 0.80` alanları + Alembic migration.
+- [ ] **T17.6** Frontend: Dashboard'a "Atıl Nakit Tahmini" Tremor `Metric` kartı (tutar + "4 hafta ufku" notu) + "FX Maruziyeti" kartı (T8.6 mevcut karta "Zamanlama Penceresi" satırı ekle). `FXPage`'de yeni `TimingInsightCard` component. `useIdleCash()` + `useFXTiming()` hooks.
+- [ ] **T17.7** Testler: `test_idle_cash.py` (sıfır çıkış → tam tutar, kısmi çıkış, çarpan), `test_fx_timing.py` (net pozisyon, çakışma penceresi), `test_fx_alert.py` (eşik aşımı → Alert oluştu, 24 saatte throttle).
+- [ ] **DoD:** Atıl nakit tahmini UI'da görünüyor; FX eşik aşımı Slack/e-posta'ya düşüyor; `ruff` + `mypy` + `pytest` yeşil.
+
+### Hafta 18 — e-Fatura iş akışı + ödeme kapalı döngüsü
+
+- [ ] **T18.1** `PATCH /invoices/{id}/status` endpoint — izin verilen geçişler: `OPEN→PAID`, `OPEN→CANCELLED`, `OPEN→DISPUTED`; OWNER/FINANCE rolü; AuditLog: `invoice.status_changed`. Geçersiz geçiş 422.
+- [ ] **T18.2** `PaymentRecord` modeli (`invoice_id FK`, `transaction_id FK nullable`, `paid_amount numeric(18,2)`, `paid_date date`, `currency varchar(3)`, `notes text nullable`, `recorded_by UUID FK`) + Alembic migration. Kısmi ödeme desteklenir: aynı `invoice_id` için birden fazla `PaymentRecord`.
+- [ ] **T18.3** `POST /invoices/{id}/payment` — ödeme kaydı akışı: (1) `PaymentRecord` oluştur, (2) `Invoice.paid_amount` (yeni alan) topla, (3) `paid_amount >= total_amount` ise `Invoice.status = PAID`, (4) ilgili `CashflowEntry.status = REALIZED` + `realized_date = paid_date`, (5) `mv_ar_aging` REFRESH tetikle. AuditLog: `invoice.payment_recorded`. Decimal kesinliği — `paid_amount` + mevcut `paid_amount` toplamı `total_amount`'u aşıyorsa 422.
+- [ ] **T18.4** `services/invoice_template.py` — yeni fatura oluştur: `InvoiceCreateRequest` (counterparty_id, issue_date, due_date, lines: list[LineInput]) → UBL-TR 1.2 uyumlu XML üret (stdlib `xml.etree.ElementTree`); her kaleme KDV hesapla (rate configden); MinIO'ya kaydet; `Invoice` + `InvoiceLine` DB'ye yaz. `POST /invoices` endpoint, OWNER/FINANCE.
+- [ ] **T18.5** e-Fatura outbound — `POST /invoices/{id}/send-efatura`: (1) fatura XML'ini MinIO'dan al (T18.4), (2) `ApprovalRequest` oluştur (`action=send_efatura`, `entity_id=invoice_id`), (3) AuditLog: `approval.requested`. Onay sonrası `execute_efatura_send` Celery task — gerçek entegratör API'si için stub (`EFaturaDispatcher` abstract class); log + AuditLog.
+- [ ] **T18.6** Frontend `InvoicePage` (yeni detay sayfası): fatura başlığı (karşı taraf, tutar, durum), kalemler tablosu, "Ödeme Kaydet" modal (tutar, tarih, not), "e-Fatura Gönder" butonu (onay kuyruğuna düşer), durum zaman çizelgesi. `useRecordPayment()` + `useSendEFatura()` hooks.
+- [ ] **T18.7** Testler: `test_payment_record.py` (kısmi, tam, aşan, CashflowEntry REALIZED, AR aging refresh), `test_invoice_template.py` (XML üretimi, KDV doğruluğu, MinIO mock), `test_invoice_status.py` (geçerli/geçersiz geçişler).
+- [ ] **DoD:** Fatura ödeme kaydında CashflowEntry REALIZED oluyor; e-fatura XML üretiliyor; tüm aksiyonlar AuditLog'da; `ruff` + `mypy` + `pytest` yeşil.
+
+### Hafta 19 — Karşı taraf risk skorlama
+
+- [ ] **T19.1** `risk/counterparty_scorer.py` — ödeme geçmişi bazlı risk skoru (0–100, düşük = iyi): bileşenler: ortalama gecikme gün (`avg_delay_days` ×2 puan), gecikme frekansı (`late_payment_ratio` %×0.5 puan), geciken toplam tutar oranı (`overdue_amount_ratio` %×0.3 puan), son 3 ay trendi (iyileşiyorsa −10, kötüleşiyorsa +10). `risk_band`: 0–25 = low, 26–50 = medium, 51–75 = high, 76–100 = critical.
+- [ ] **T19.2** `CounterpartyRiskScore` modeli (`counterparty_id FK unique per org`, `score numeric(5,2)`, `risk_band varchar(8)`, `avg_delay_days numeric(6,1)`, `late_payment_ratio numeric(5,4)`, `overdue_amount_ratio numeric(5,4)`, `trend varchar(10)`, `factors JSONB`, `invoice_count int`, `calculated_at timestamp`) + migration. Unique constraint `(org_id, counterparty_id)`.
+- [ ] **T19.3** `services/credit_limit.py` — öneri kredi limiti: `suggested_limit = 12 × avg_monthly_invoice_amount × (1 − late_payment_ratio) × (1 − overdue_amount_ratio)`. Decimal. `CounterpartyRiskScore.factors JSONB`'a kredi limiti önerisini de ekle.
+- [ ] **T19.4** Celery beat task `recalculate_risk_scores` (Pazar 03:00, haftalık); import + ödeme kaydı sonrası ilgili counterparty için tetikle. `/counterparties` endpoint'i genişlet: `risk_score`, `risk_band`, `suggested_credit_limit` alanları (join ile); `/counterparties/{id}/risk` endpoint — tam `CounterpartyRiskScore` + son 6 ay ödeme geçmişi.
+- [ ] **T19.5** AR worklist `/ar/worklist` güncellemesi: `sort_by=risk_band` seçeneği ekle (risk_band priority: critical>high>medium>low, aynı band içinde risk_score desc); sorgu `CounterpartyRiskScore` JOIN.
+- [ ] **T19.6** Frontend: `CounterpartyListPage` — `RiskBadge` component (critical=kırmızı/high=turuncu/medium=sarı/low=yeşil); `CounterpartyDetailPage` ödeme geçmişi + risk skoru çubuk grafik + "Önerilen Kredi Limiti" kartı. AR Worklist'e risk_band filtre seçici ekle.
+- [ ] **T19.7** Testler: `test_counterparty_scorer.py` — sıfır gecikme (skor=0), %100 gecikmeli (skor yüksek), trend bileşeni, band sınır değerleri; `test_credit_limit.py`; `test_risk_endpoints.py` (org izolasyon dahil).
+- [ ] **DoD:** Her karşı taraf için risk skoru hesaplanıyor; AR worklist risk'e göre sıralanabiliyor; yüksek riskli müşteri UI'da kırmızı rozet gösteriyor; `ruff` + `mypy` + `pytest` yeşil.
+
+### Hafta 20 — Performans, ölçek & çok kiracılı sağlamlık
+
+- [ ] **T20.1** Yavaş sorgu tespiti: test DB'sinde `EXPLAIN ANALYZE` ile tüm `/api/v1/` endpoint'leri gözden geçir; seq scan > 10k satır bulunanlar için Alembic migration ile composite index ekle: `(org_id, value_date)` on `transactions`, `(org_id, status)` on `invoices`, `(org_id, counterparty_id)` on `invoices`, `(org_id, created_at DESC)` on `approval_requests`, `(org_id, calculated_at)` on `counterparty_risk_scores`.
+- [ ] **T20.2** Connection pool tuning: `api/app/db/session.py` — `pool_size=10, max_overflow=20, pool_pre_ping=True, pool_recycle=300`; Redis client pool `max_connections=50`; `docker-compose.yml`'de Postgres `max_connections=200` config.
+- [ ] **T20.3** Chunked import: `ingestion/chunked_import.py` — 5k+ satırlı CSV'yi 1000'lik chunk'lara böl; her chunk `process_import_chunk` Celery task; `ImportBatch.chunk_count` alanı (migration); tüm chunk'lar bitince `process_import_batch` parent task `status=done`.
+- [ ] **T20.4** Redis response cache: `core/cache.py` — `@cached(ttl=300, key_fn=...)` decorator; `GET /cashflow/position`, `GET /forecast/cashflow`, `GET /ar/aging` endpoint'leri cache'lenir; cache key = `f"org:{org_id}:{endpoint}:{params_hash}"`; import + ödeme kaydı sonrası cache invalidation (`cache.invalidate_org(org_id)`).
+- [ ] **T20.5** Load test script `scripts/load_test.py` — `httpx.AsyncClient` ile 50 eş zamanlı kullanıcı × 10 temel endpoint; p95 latency < 500ms; sonuçları `load_test_report.json`'a yaz. CI'da çalıştırılmaz (lokal/staging), `Makefile`'a `make load-test` hedefi.
+- [ ] **T20.6** Org izolasyon matrisi testi: `tests/test_org_isolation_matrix.py` — 10 org × 1000 işlem seed, her endpoint için çapraz-org sorgu → sıfır sonuç garantisi; otomatize, CI'da çalışır.
+- [ ] **T20.7** `infra/guides/T20-performance-tuning.md` — DevOps rehberi: `pg_stat_statements` kurulumu, k3s resource limits (`api` 2 CPU/1 Gi, `worker` 1 CPU/512 Mi), Celery `worker_concurrency=4`, HPA config (CPU %70 eşiği), Redis `maxmemory-policy allkeys-lru`.
+- [ ] **DoD:** Composite index'ler uygulanmış; Redis cache çalışıyor; 50 concurrent load test'te p95 < 500ms; org izolasyon matrisi yeşil; `ruff` + `mypy` + `pytest` yeşil.
+
+---
+
+## 4d. AY 6 — Gömülü finansman + peer benchmarking + KDV motoru + GTM hazırlığı
+
+> Hedef: Gelir motoru (finansman komisyonu), ağ-etkisi başlangıcı (benchmark), TR'ye özgü en güçlü farklılaşma (KDV nakit zamanlama), ve ilk ödeme yapan müşteri için GTM hazırlığı.
+
+### Hafta 21 — Gömülü finansman (fatura finansmanı uygunluk motoru + partner adaptörü)
+
+- [ ] **T21.1** `financing/eligibility.py` — fatura finansmanı uygunluk değerlendirme: giriş kriterleri (org yaşı ≥ 3 ay, toplam işlem hacmi, son 3 ay gelir, gecikme oranı); uygun fatura filtresi (OPEN + SALES + vade ≤ 90 gün + karşı taraf risk_band ≠ critical). Çıktı: `EligibilityResult { eligible: bool, estimated_limit: Decimal, eligible_invoice_ids: list[UUID], ineligible_reasons: list[str] }`.
+- [ ] **T21.2** `FinancingApplication` modeli (`type: invoice_financing/working_capital`, `requested_amount numeric(18,2)`, `eligible_invoices JSONB`, `status: draft/submitted/approved/rejected/disbursed`, `partner_ref varchar nullable`, `terms JSONB nullable`, `commission_rate numeric(5,4) nullable`, `disbursed_at timestamp nullable`, `repayment_due_date date nullable`) + migration. `org_id` + Decimal.
+- [ ] **T21.3** `financing/partner_client.py` — abstract `FinancingPartner` base class (`check_eligibility`, `submit_application`, `get_status`, `get_webhook_payload`); `StubFinancingPartner` (test/dev) — deterministik yanıtlar config'den. Gerçek partner (Faz 2) aynı interface'i implement eder.
+- [ ] **T21.4** `POST /financing/eligibility` — uygunluk özeti (OWNER rolü); AuditLog: `financing.eligibility_checked`. `POST /financing/apply` — `FinancingApplication` draft oluştur → `ApprovalRequest` kuyruğuna (`action=submit_financing_application`); onay sonrası `execute_financing_submit` Celery task → partner API → `status=submitted`.
+- [ ] **T21.5** `GET /financing/applications` — org-scoped liste. `POST /financing/webhook` — partner'dan durum güncelleme (HMAC imza doğrulama); `FinancingApplication.status` güncelle + `CashflowEntry` (disbursed → REALIZED, repayment → EXPECTED) oluştur. AuditLog: `financing.status_updated`.
+- [ ] **T21.6** Frontend `FinancingPage`: üstte "Uygunluk Kontrolü" butonu → sonuç kartı (limit, uygun fatura sayısı, değil ise neden); "Başvur" formu (istenen tutar, açıklama); durum zaman çizelgesi (draft/submitted/approved/disbursed). `useFinancingEligibility()` + `useFinancingApplications()` hooks.
+- [ ] **T21.7** Testler: `test_eligibility.py` — kriter sınır değerleri, Decimal hassasiyeti; `test_financing_endpoints.py` (VIEWER 403, onay kapısı, stub partner); `test_financing_webhook.py` (HMAC doğrulama, durum geçişleri, CashflowEntry oluşturma).
+- [ ] **DoD:** Uygunluk değerlendirme çalışıyor; stub partner ile başvuru E2E tamamlanıyor; webhook durum güncelleme ve CashflowEntry oluşturma çalışıyor; `ruff` + `mypy` + `pytest` yeşil.
+
+### Hafta 22 — Peer benchmarking (anonim agregat + sektör karşılaştırma)
+
+- [ ] **T22.1** `benchmarking/aggregator.py` — anonim agregat hesaplama: DSO (Days Sales Outstanding = ortalama `ReconciliationMatch.confirmed_date − invoice.issue_date`), `burn_rate_ratio` (aylık çıkış / aylık giriş), `avg_invoice_value`, `payment_delay_days` (ortalama gecikme); sektör × boyut bandı gruplandırma. KVKK: `org_id` asla havuz payload'ına girmez; k-anonimity: bir hücrede < 5 org varsa hücre yayınlanmaz.
+- [ ] **T22.2** `OrgBenchmarkConsent` modeli (`org_id FK unique`, `consented bool default false`, `consented_at timestamp nullable`, `consented_by UUID FK`) + migration. `BenchmarkSnapshot` modeli (`sector varchar`, `size_band varchar`, `metric_name varchar`, `p25/p50/p75/p90 numeric(18,4)`, `org_count int`, `calculated_at timestamp`). Unique constraint `(sector, size_band, metric_name, calculated_at::date)`.
+- [ ] **T22.3** Celery beat task `compute_benchmarks` (Pazar 04:00, haftalık); sadece `OrgBenchmarkConsent.consented=true` org'lar dahil. `/benchmarks/my-position` endpoint — org'un anlık metriklerini ilgili sektör/boyut bandının `BenchmarkSnapshot` ile karşılaştır; `{ metric, org_value, p25, p50, p75, percentile_rank }` listesi döner.
+- [ ] **T22.4** AI benchmark yorumu: `/benchmarks/my-position` yanıtına opsiyonel `?include_ai_summary=true` parametresi; Claude Haiku ile "DSO'nuz sektör medyanının 12 gün üzerinde — AR worklist'inizi gözden geçirmenizi öneririm" tarzı Türkçe özet (≤ 400 token). AuditLog: `ai.benchmark_summary`.
+- [ ] **T22.5** Frontend `BenchmarkPage`: üstte opt-in toggle ("Verilerimi anonim olarak paylaş") → kaydet butonu → `OrgBenchmarkConsent` güncelle; opt-in sonrası gauge panel — DSO, burn rate, ödeme gecikmesi her biri için org değeri + sektör p25/p50/p75 bantlı yatay gauge (Tremor); altında AI yorum kartı. `useBenchmarkConsent()` + `useMyBenchmark()` hooks.
+- [ ] **T22.6** Settings sayfasına "Veri Paylaşımı" bölümü ekle: opt-in/out toggle, son güncelleme tarihi, "Ne paylaşılıyor?" açıklama accordion (KVKK şeffaflığı).
+- [ ] **T22.7** Testler: `test_aggregator.py` — k-anonimity eşiği (4 org → hücre yayınlanmaz, 5 org → yayınlanır), Decimal hassasiyeti; `test_benchmark_endpoints.py` (consent kontrolü, org izolasyon — başka org'un ham verisi sızmamalı); `test_benchmark_consent.py`.
+- [ ] **DoD:** Opt-in org'ların anonim metrikleri havuzlanıyor; kendi DSO'sunu sektör medyanıyla görebiliyor; k-anonimity çalışıyor; `ruff` + `mypy` + `pytest` yeşil.
+
+### Hafta 23 — KDV nakit zamanlama motoru + GİB beyanname takvimi
+
+- [ ] **T23.1** `tax/kdv_calculator.py` — dönemsel KDV hesabı: giriş KDV = satın alınan faturaların `InvoiceLine.tax_amount` toplamı (direction=PURCHASE); çıkış KDV = satılan faturaların toplamı (direction=SALES); `net_vat = output_vat − input_vat`; net > 0 → ödenecek, net < 0 → iade alınacak. Dönem: aylık (`period_month`) veya üç aylık (config per org).
+- [ ] **T23.2** `TaxPeriod` modeli (`period_start date`, `period_end date`, `period_type: monthly/quarterly`, `output_vat numeric(18,2)`, `input_vat numeric(18,2)`, `net_vat numeric(18,2)`, `status: open/calculated/filed/paid`, `declaration_due_date date`, `payment_due_date date`, `filed_at timestamp nullable`, `notes text nullable`) + Alembic migration. Unique `(org_id, period_start, period_type)`.
+- [ ] **T23.3** KDV beyanname takvimi config: `tax/gib_calendar.py` — TR KDV kuralları: aylık mükellef → sonraki ayın 26'sı beyan, 26'sı ödeme; üç aylık → dönem bitimini izleyen ayın 24'ü beyan, 24'ü ödeme; 26/24 iş günü değilse bir sonraki iş günü (resmi tatil listesi: `tax/tr_holidays.py`, yıllık config). `calculate_due_dates(period_start, period_end, period_type) → (declaration_due, payment_due)`.
+- [ ] **T23.4** KDV → CashflowEntry entegrasyonu: `TaxPeriod` oluşturulduğunda/güncellediğinde `net_vat > 0` ise `CashflowEntry(status=EXPECTED, amount=-net_vat, expected_date=payment_due_date, category="kdv_payment", source_ref=tax_period_id)` upsert; `net_vat < 0` ise iade beklentisi `(amount=+abs(net_vat), category="kdv_iade")`. Forecast otomatik güncellenir.
+- [ ] **T23.5** Celery beat task `calculate_tax_periods` (ayın 1'i 01:00) — tamamlanan dönem için `TaxPeriod` hesapla + `CashflowEntry` oluştur. Alert: `payment_due_date` − bugün ≤ 7 gün → `Alert(alert_type=tax_due, message="KDV beyanname tarihi X gün kaldı")` → mevcut dispatcher.
+- [ ] **T23.6** `GET /tax/kdv-summary` — dönem listesi (filtre: year, period_type); `GET /tax/upcoming-payments` — önümüzdeki 90 gün içinde beyanname/ödeme tarihleri (KDV + ileride SGK vb. için genişletilebilir yapı); `PATCH /tax/periods/{id}` — `status` güncelle (filed/paid + not) + AuditLog.
+- [ ] **T23.7** Frontend `TaxPage`: üstte "Yaklaşan Vergi Ödemeleri" alert banner (kırmızı ≤7 gün, sarı ≤14 gün); dönemler tablosu (Ocak–Aralık, durum rozeti); takvim view (Tremor `Calendar` veya özel grid — her ay beyan ve ödeme tarihlerini işaretli); seçili döneme tıklandığında detay modal (giriş/çıkış KDV, net, durum güncelle). `useTaxPeriods()` + `useUpcomingTaxPayments()` hooks. AppShell'e "Vergi" nav linki ekle.
+- [ ] **T23.8** Testler: `test_kdv_calculator.py` (sıfır fatura, sadece PURCHASE, sadece SALES, karma; Decimal doğruluğu); `test_gib_calendar.py` (aylık/üç aylık, hafta sonu, resmi tatil); `test_tax_cashflow_integration.py` (ödenecek KDV → negatif CashflowEntry, iade → pozitif); `test_tax_alert.py` (7 gün uyarısı, throttle).
+- [ ] **DoD:** KDV dönemsel hesap çalışıyor; vergi ödemesi forecast'e negatif CashflowEntry olarak giriyor; 7 gün uyarısı alert gönderiyor; `ruff` + `mypy` + `pytest` yeşil.
+
+### Hafta 24 — Production hardening, onboarding wizard & GTM hazırlığı
+
+- [ ] **T24.1** `OnboardingChecklist` modeli (`steps JSONB: list[{key, title, completed, completed_at}]`, `completed_steps_count int`, `is_complete bool`) + `POST /onboarding/complete-step` + `GET /onboarding/status` endpoint. Adımlar: `upload_bank_statement`, `upload_invoice`, `view_dashboard`, `ask_ai_cfo`, `receive_first_alert`, `set_alert_preferences`. Her adım ilgili aksiyon tamamlandığında otomatik işaretlenir (signal'lar: import başarısı, AI chat, alert ack).
+- [ ] **T24.2** Frontend `OnboardingPage`: dikey adım listesi (tamamlanan = yeşil tik, aktif = mavi halka, bekleyen = gri); her adım için kısa açıklama + "Git" linki; tüm adımlar tamamlanınca konfeti animasyonu (canvas-confetti) + "Demo verisi yükle" butonu (seed endpoint çağırır). `AppShell`'e yeni org için onboarding banner ekle (tüm adımlar tamamlanana kadar göster).
+- [ ] **T24.3** `UsageMetric` modeli (`metric_type: ai_queries/imports/users/api_calls`, `period_start date`, `period_end date`, `value int`, `org_id FK`) + migration. Günlük Celery beat task `aggregate_usage_metrics` — mevcut tablolardan sayıları topla. `/billing/usage` endpoint — cari ay kullanımı + plan limitine göre kalan. OWNER rolü.
+- [ ] **T24.4** Plan limit zorlama: `Organization.plan: free/starter/pro` alanı (migration). `core/plan_limits.py` — `PlanLimits` config (free: AI 10 sorgu/gün, import 5 MB/ay, 2 kullanıcı; starter: 100 sorgu/gün, 50 MB, 5 kullanıcı; pro: sınırsız). FastAPI middleware: limit aşımında `HTTP 402 Payment Required` + `{"detail": "Plan limitine ulaşıldı", "upgrade_url": "/billing"}`. Limit kontrolü idempotent (önce kontrol, sonra aksiyon).
+- [ ] **T24.5** `GET /admin/health` — SUPER_ADMIN rolü (yeni `UserRole.SUPER_ADMIN` + migration); tüm servis sağlık özeti: DB bağlantı süresi, Redis ping, Celery son beat zamanı, MinIO erişim, son 24h import başarı oranı, son 24h hata sayısı (5xx), aktif org sayısı, toplam işlem sayısı.
+- [ ] **T24.6** Güvenlik pipeline güncellemesi: CI'ya `pip-audit` job ekle (`uv run pip-audit --format=json --output=audit.json`; kritik CVE → CI fail); `pnpm audit --audit-level=high` frontend job'a ekle. `infra/guides/T24-dependency-audit.md` — haftalık audit rutini + CVE nasıl düzeltilir.
+- [ ] **T24.7** `infra/guides/T24-dr-playbook.md` — disaster recovery rehberi: Postgres pg_dump → MinIO yedekleme (Celery task, günlük 03:30), yedekten geri yükleme adımları, Redis `BGSAVE`/dump.rdb → MinIO, MinIO bucket replikasyon kontrolü; RTO hedefi ≤ 2 saat, RPO hedefi ≤ 24 saat. Adım adım test senaryosu (staging'de çalıştır, prod'da kontrol et).
+- [ ] **T24.8** E2E smoke test güncellemesi `tests/test_e2e_smoke.py` — Hafta 12 senaryolarına ek: tasarruf fırsatı API, mutabakat çalıştırma, simülasyon endpoint, uygunluk kontrolü, KDV özeti, onboarding status; toplamda ≥ 15 E2E senaryo.
+- [ ] **DoD:** Onboarding wizard uçtan uca çalışıyor; plan limitleri 402 dönüyor; `pip-audit` + `pnpm audit` CI'da yeşil; DR playbook belgeli; E2E smoke ≥ 15 senaryo yeşil; 24 haftalık roadmap tamamlandı.
+
+---
 
 ```markdown
 # Finspace.ai — Claude Code çalışma kuralları
