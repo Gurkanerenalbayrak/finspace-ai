@@ -4,6 +4,8 @@ import { queryClient } from "./lib/queryClient";
 import { useAuth } from "./hooks/useAuth";
 import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { ForecastPage } from "./pages/ForecastPage";
+import { ARPage } from "./pages/ARPage";
 import { AppShell } from "./components/AppShell";
 
 function AppRoutes() {
@@ -18,6 +20,8 @@ function AppRoutes() {
             <AppShell user={auth.user} onLogout={auth.logout}>
               <Routes>
                 <Route path="/" element={<DashboardPage user={auth.user!} />} />
+                <Route path="/forecast" element={<ForecastPage user={auth.user!} />} />
+                <Route path="/ar" element={<ARPage user={auth.user!} />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </AppShell>

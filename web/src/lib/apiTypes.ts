@@ -14,3 +14,34 @@ export interface CategoryFlowRow {
   total_outflow: string;
   transaction_count: number;
 }
+
+export interface ForecastWeek {
+  week_start: string;
+  week_end: string;
+  currency: string;
+  planned_net: string;
+  base_net: string;
+  optimistic_net: string;
+  pessimistic_net: string;
+  base_closing: string;
+  optimistic_closing: string;
+  pessimistic_closing: string;
+}
+
+export interface ARWorklistItem {
+  invoice_id: string;
+  invoice_number: string;
+  counterparty_name: string;
+  total_amount: string;
+  currency: string;
+  due_date: string | null;
+  overdue_days: number;
+  risk_score: string;
+}
+
+export interface FXExposureRow {
+  currency: string;
+  receivable: string;
+  payable: string;
+  net_exposure: string;
+}

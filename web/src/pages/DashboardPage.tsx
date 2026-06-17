@@ -5,6 +5,7 @@ import { KpiCards } from "../components/dashboard/KpiCards";
 import { CashflowChart } from "../components/dashboard/CashflowChart";
 import { CategoryBreakdown } from "../components/dashboard/CategoryBreakdown";
 import { EmptyDashboard } from "../components/dashboard/EmptyDashboard";
+import { FXCard } from "../components/dashboard/FXCard";
 import { useCashflowPosition } from "../hooks/useCashflowPosition";
 import { useCashflowByCategory } from "../hooks/useCashflowByCategory";
 import { thirtyDaysAgo, today } from "../lib/money";
@@ -58,6 +59,8 @@ export function DashboardPage({ user }: Props) {
               className="border border-gray-300 rounded px-2 py-1 text-sm"
             />
           </div>
+
+          <FXCard />
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2">

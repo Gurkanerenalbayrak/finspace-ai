@@ -6,8 +6,11 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from app.api.v1.accounts import router as accounts_router
+from app.api.v1.ar import router as ar_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.cashflow import router as cashflow_router
+from app.api.v1.forecast import router as forecast_router
+from app.api.v1.fx import router as fx_router
 from app.api.v1.imports import router as imports_router
 from app.api.v1.invoices import router as invoices_router
 from app.api.v1.transactions import router as transactions_router
@@ -35,6 +38,9 @@ app.include_router(accounts_router, prefix="/api/v1")
 app.include_router(transactions_router, prefix="/api/v1")
 app.include_router(invoices_router, prefix="/api/v1")
 app.include_router(cashflow_router, prefix="/api/v1")
+app.include_router(forecast_router, prefix="/api/v1")
+app.include_router(ar_router, prefix="/api/v1")
+app.include_router(fx_router, prefix="/api/v1")
 
 
 @app.get("/healthz")
