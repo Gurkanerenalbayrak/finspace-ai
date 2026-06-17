@@ -83,3 +83,24 @@ export interface OrgAlertConfigRow {
   generic_webhook_url: string | null;
   email_to: string | null;
 }
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatResponse {
+  session_id: string;
+  answer: string;
+  tools_used: string[];
+  input_tokens: number;
+  output_tokens: number;
+}
+
+export interface VarianceSummaryRow {
+  summary: string;
+  actuals: Record<string, string>[];
+  forecast: Record<string, string>[];
+  currency: string;
+  cached: boolean;
+}

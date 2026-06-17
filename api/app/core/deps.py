@@ -5,6 +5,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.client import ClaudeClient
+from app.config import settings
 from app.core.security import decode_token
 from app.db.session import get_db
 from app.models import User
@@ -30,3 +32,7 @@ async def get_current_user(
 
 async def get_current_org_id(user: User = Depends(get_current_user)) -> UUID:
     return user.org_id
+
+
+def get_claude_client() -> ClaudeClient:
+    return ClaudeClient(settings)

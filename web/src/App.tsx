@@ -8,6 +8,7 @@ import { ForecastPage } from "./pages/ForecastPage";
 import { ARPage } from "./pages/ARPage";
 import { AnomaliesPage } from "./pages/AnomaliesPage";
 import { AlertsPage } from "./pages/AlertsPage";
+import { AIPage } from "./pages/AIPage";
 import { AppShell } from "./components/AppShell";
 
 function AppRoutes() {
@@ -26,6 +27,7 @@ function AppRoutes() {
                 <Route path="/ar" element={<ARPage user={auth.user!} />} />
                 <Route path="/anomalies" element={<AnomaliesPage />} />
                 <Route path="/alerts" element={<AlertsPage />} />
+                <Route path="/ai" element={<AIPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </AppShell>

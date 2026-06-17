@@ -23,3 +23,27 @@ CELERY_TASK_FAILURES_TOTAL = Counter(
     "Number of Celery task executions that raised an exception",
     ["task_name"],
 )
+
+AI_CALLS_TOTAL = Counter(
+    "ai_calls_total",
+    "Number of Anthropic API calls",
+    ["model", "status"],
+)
+
+AI_TOKENS_TOTAL = Counter(
+    "ai_tokens_total",
+    "Anthropic API token usage",
+    ["model", "direction"],
+)
+
+AI_REQUEST_DURATION = Histogram(
+    "ai_request_duration_seconds",
+    "Anthropic API request latency in seconds",
+    ["model"],
+)
+
+AI_TOOL_CALLS_TOTAL = Counter(
+    "ai_tool_calls_total",
+    "Number of AI tool invocations",
+    ["tool_name", "status"],
+)
