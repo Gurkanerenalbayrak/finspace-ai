@@ -11,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.client import ClaudeClient
 from app.config import settings
 from app.core import audit
-from app.core.deps import get_claude_client, get_current_org_id, get_current_user
+from app.core.deps import get_claude_client, get_current_org_id
+from app.core.rbac import require_role
 from app.db.session import get_db
 from app.models import User
+from app.models.enums import UserRole
 from app.models.organization import Organization
 from app.schemas.ai import ChatRequest, ChatResponse, VarianceSummaryResponse
 
@@ -66,7 +68,7 @@ def _variance_cache_key(org_id: UUID, currency: str) -> str:
 @router.post("/chat", response_model=ChatResponse)
 async def chat(
     body: ChatRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.FINANCE)),
     org_id: UUID = Depends(get_current_org_id),
     session: AsyncSession = Depends(get_db),
     claude: ClaudeClient = Depends(get_claude_client),
@@ -123,6 +125,7 @@ async def chat(
 @router.get("/variance-summary", response_model=VarianceSummaryResponse)
 async def variance_summary(
     currency: str = Query("TRY"),
+    current_user: User = Depends(require_role(UserRole.OWNER, UserRole.FINANCE)),
     org_id: UUID = Depends(get_current_org_id),
     session: AsyncSession = Depends(get_db),
     claude: ClaudeClient = Depends(get_claude_client),
@@ -141,6 +144,20 @@ async def variance_summary(
         return VarianceSummaryResponse(**data, cached=True)
 
     result = await claude.generate_variance_summary(session, org_id, currency)
+
+    await audit.record(
+        session,
+        org_id=org_id,
+        actor=current_user.email,
+        action="ai.variance_summary",
+        entity="VarianceSummary",
+        payload={
+            "currency": currency,
+            "input_tokens": result.input_tokens,
+            "output_tokens": result.output_tokens,
+        },
+    )
+    await session.commit()
 
     response_data = VarianceSummaryResponse(
         summary=result.summary,

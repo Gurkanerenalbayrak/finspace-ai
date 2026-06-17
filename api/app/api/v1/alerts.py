@@ -10,9 +10,11 @@ from sqlalchemy.orm import selectinload
 
 from app.core import audit
 from app.core.deps import get_current_org_id
+from app.core.rbac import require_role
 from app.db.session import get_db, org_scoped
+from app.models import User
 from app.models.alert import Alert
-from app.models.enums import AlertStatus, AnomalySeverity
+from app.models.enums import AlertStatus, AnomalySeverity, UserRole
 from app.models.org_alert_config import OrgAlertConfig
 from app.schemas.alert import AlertSchema, OrgAlertConfigSchema, OrgAlertConfigUpdateSchema
 
@@ -49,6 +51,7 @@ async def get_alert_settings(
 @router.put("/settings", response_model=OrgAlertConfigSchema)
 async def update_alert_settings(
     body: OrgAlertConfigUpdateSchema,
+    _user: User = Depends(require_role(UserRole.OWNER)),
     org_id: UUID = Depends(get_current_org_id),
     session: AsyncSession = Depends(get_db),
 ) -> OrgAlertConfig:
@@ -97,6 +100,7 @@ async def list_alerts(
 @router.patch("/{alert_id}/acknowledge", response_model=AlertSchema)
 async def acknowledge_alert(
     alert_id: UUID,
+    _user: User = Depends(require_role(UserRole.OWNER, UserRole.FINANCE)),
     org_id: UUID = Depends(get_current_org_id),
     session: AsyncSession = Depends(get_db),
 ) -> Alert:
@@ -128,6 +132,7 @@ async def acknowledge_alert(
 @router.patch("/{alert_id}/resolve", response_model=AlertSchema)
 async def resolve_alert(
     alert_id: UUID,
+    _user: User = Depends(require_role(UserRole.OWNER, UserRole.FINANCE)),
     org_id: UUID = Depends(get_current_org_id),
     session: AsyncSession = Depends(get_db),
 ) -> Alert:

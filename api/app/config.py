@@ -27,5 +27,7 @@ class Settings(BaseSettings):
     smtp_username: str = ""
     smtp_password: str = ""
 
+    cors_allowed_origins: list[str] = ["http://localhost:5173"]
+
 
 settings = Settings()

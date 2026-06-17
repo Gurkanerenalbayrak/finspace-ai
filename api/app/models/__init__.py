@@ -2,6 +2,7 @@
 
 from app.models.alert import Alert
 from app.models.anomaly import Anomaly
+from app.models.approval_request import ApprovalRequest
 from app.models.audit_log import AuditLog
 from app.models.bank_account import BankAccount
 from app.models.cashflow_entry import CashflowEntry
@@ -16,6 +17,7 @@ from app.models.user import User
 __all__ = [
     "Alert",
     "Anomaly",
+    "ApprovalRequest",
     "AuditLog",
     "BankAccount",
     "CashflowEntry",

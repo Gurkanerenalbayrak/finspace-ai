@@ -84,6 +84,24 @@ export interface OrgAlertConfigRow {
   email_to: string | null;
 }
 
+export type ApprovalStatus = "pending" | "approved" | "rejected";
+
+export interface ApprovalRequestRow {
+  id: string;
+  org_id: string;
+  entity_type: string;
+  entity_id: string | null;
+  action: string;
+  payload: Record<string, unknown>;
+  status: ApprovalStatus;
+  requested_by: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  rejection_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;

@@ -2,15 +2,31 @@
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_current_org_id
+from app.core.deps import get_current_org_id, get_current_user
 from app.main import app
+from app.models import User
 from app.models.alert import Alert
 from app.models.anomaly import Anomaly
-from app.models.enums import AlertStatus, AnomalySeverity
+from app.models.enums import AlertStatus, AnomalySeverity, UserRole
 from app.models.organization import Organization
+
+
+def _make_owner(org_id: object) -> User:
+    u = User(
+        org_id=org_id,
+        email="owner@test.com",
+        hashed_password="x",
+        full_name="Test Owner",
+        role=UserRole.OWNER,
+        is_active=True,
+    )
+    u.id = uuid4()  # type: ignore[assignment]
+    return u
 
 
 async def _seed_anomaly(
@@ -122,11 +138,13 @@ async def test_acknowledge_alert(db_session: AsyncSession, org: Organization) ->
     alert = await _seed_alert(db_session, org.id, anomaly)
 
     app.dependency_overrides[get_current_org_id] = lambda: org.id
+    app.dependency_overrides[get_current_user] = lambda: _make_owner(org.id)
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.patch(f"/api/v1/alerts/{alert.id}/acknowledge")
     finally:
         app.dependency_overrides.pop(get_current_org_id, None)
+        app.dependency_overrides.pop(get_current_user, None)
 
     assert response.status_code == 200
     data = response.json()
@@ -145,11 +163,13 @@ async def test_acknowledge_other_org_returns_404(
     alert_b = await _seed_alert(db_session, org_b.id, anomaly_b)
 
     app.dependency_overrides[get_current_org_id] = lambda: org.id
+    app.dependency_overrides[get_current_user] = lambda: _make_owner(org.id)
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.patch(f"/api/v1/alerts/{alert_b.id}/acknowledge")
     finally:
         app.dependency_overrides.pop(get_current_org_id, None)
+        app.dependency_overrides.pop(get_current_user, None)
         await db_session.delete(org_b)
         await db_session.commit()
 
@@ -166,11 +186,13 @@ async def test_resolve_alert(db_session: AsyncSession, org: Organization) -> Non
     alert = await _seed_alert(db_session, org.id, anomaly)
 
     app.dependency_overrides[get_current_org_id] = lambda: org.id
+    app.dependency_overrides[get_current_user] = lambda: _make_owner(org.id)
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.patch(f"/api/v1/alerts/{alert.id}/resolve")
     finally:
         app.dependency_overrides.pop(get_current_org_id, None)
+        app.dependency_overrides.pop(get_current_user, None)
 
     assert response.status_code == 200
     data = response.json()
@@ -209,11 +231,13 @@ async def test_put_settings_upsert(db_session: AsyncSession, org: Organization) 
     }
 
     app.dependency_overrides[get_current_org_id] = lambda: org.id
+    app.dependency_overrides[get_current_user] = lambda: _make_owner(org.id)
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.put("/api/v1/alerts/settings", json=payload)
     finally:
         app.dependency_overrides.pop(get_current_org_id, None)
+        app.dependency_overrides.pop(get_current_user, None)
 
     assert response.status_code == 200
     data = response.json()
@@ -226,12 +250,14 @@ async def test_put_settings_second_call_updates(
     db_session: AsyncSession, org: Organization
 ) -> None:
     app.dependency_overrides[get_current_org_id] = lambda: org.id
+    app.dependency_overrides[get_current_user] = lambda: _make_owner(org.id)
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             await client.put("/api/v1/alerts/settings", json={"enabled": True})
             response = await client.put("/api/v1/alerts/settings", json={"enabled": False})
     finally:
         app.dependency_overrides.pop(get_current_org_id, None)
+        app.dependency_overrides.pop(get_current_user, None)
 
     assert response.status_code == 200
     assert response.json()["enabled"] is False

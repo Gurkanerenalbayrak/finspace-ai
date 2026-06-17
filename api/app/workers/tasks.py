@@ -266,6 +266,45 @@ def send_alerts(org_id_str: str, anomaly_ids: list[str]) -> None:
     asyncio.run(_run())
 
 
+@celery_app.task(name="workers.execute_reminder")  # type: ignore[untyped-decorator]
+def execute_reminder(approval_request_id: str) -> None:
+    from sqlalchemy import select as sa_select
+
+    from app.core.alerting import _dispatch_email_sync
+    from app.models.approval_request import ApprovalRequest
+    from app.models.enums import ApprovalStatus
+    from app.models.org_alert_config import OrgAlertConfig
+
+    async def _run() -> None:
+        async with AsyncSessionLocal() as session:
+            req = await session.get(ApprovalRequest, UUID(approval_request_id))
+            if req is None or req.status != ApprovalStatus.APPROVED:
+                return
+
+            cfg_result = await session.execute(
+                sa_select(OrgAlertConfig).where(OrgAlertConfig.org_id == req.org_id)
+            )
+            config = cfg_result.scalar_one_or_none()
+            sent = False
+            if config and config.email_to:
+                reminder_text = str(req.payload.get("reminder_text", ""))
+                subject = f"[Finspace] Hatırlatma: {req.payload.get('invoice_number', '')}"
+                sent = _dispatch_email_sync(config.email_to, subject, reminder_text)
+
+            await record(
+                session,
+                org_id=req.org_id,
+                actor="system",
+                action="approval.executed",
+                entity="ApprovalRequest",
+                entity_id=req.id,
+                payload={"sent": sent, "action": req.action},
+            )
+            await session.commit()
+
+    asyncio.run(_run())
+
+
 @celery_app.task(name="workers.scan_all_anomalies")  # type: ignore[untyped-decorator]
 def scan_all_anomalies() -> None:
     from sqlalchemy import select as sa_select

@@ -6,11 +6,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_current_org_id
+from app.core import audit
+from app.core.deps import get_current_org_id, get_current_user
 from app.db.session import get_db, org_scoped
+from app.models import User
+from app.models.approval_request import ApprovalRequest
 from app.models.counterparty import Counterparty
-from app.models.enums import InvoiceDirection, InvoiceStatus
+from app.models.enums import ApprovalStatus, InvoiceDirection, InvoiceStatus
 from app.models.invoice import Invoice
+from app.schemas.approval import ApprovalRequestSchema
 from app.schemas.ar import ARWorklistItem, ReminderResponse
 
 router = APIRouter(prefix="/ar", tags=["ar"])
@@ -93,3 +97,60 @@ async def get_reminder(
     )
 
     return ReminderResponse(invoice_id=invoice_id, reminder_text=text)
+
+
+@router.post("/{invoice_id}/reminder/send", response_model=ApprovalRequestSchema)
+async def send_reminder(
+    invoice_id: UUID,
+    org_id: UUID = Depends(get_current_org_id),
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> ApprovalRequest:
+    q = org_scoped(Invoice, org_id).where(Invoice.id == invoice_id)
+    result = await session.execute(q)
+    invoice = result.scalars().first()
+    if invoice is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+
+    cp_result = await session.get(Counterparty, invoice.counterparty_id)
+    if cp_result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Counterparty not found")
+
+    due_str = invoice.due_date.strftime("%d.%m.%Y") if invoice.due_date else "belirtilmemiş"
+    amount_str = f"{invoice.total_amount:,.2f} {invoice.currency}"
+    reminder_text = (
+        f"Sayın {cp_result.name},\n\n"
+        f"{invoice.invoice_number} numaralı ve {amount_str} tutarlı faturanızın "
+        f"vadesi {due_str} tarihinde geçmiştir.\n\n"
+        "Ödemenizi en kısa sürede gerçekleştirmenizi rica ederiz.\n\n"
+        "Saygılarımızla"
+    )
+
+    approval = ApprovalRequest(
+        org_id=org_id,
+        entity_type="reminder",
+        entity_id=invoice_id,
+        action="send_reminder",
+        payload={
+            "reminder_text": reminder_text,
+            "invoice_number": invoice.invoice_number,
+            "counterparty_name": cp_result.name,
+        },
+        status=ApprovalStatus.PENDING,
+        requested_by=current_user.id,
+    )
+    session.add(approval)
+    await session.flush()
+
+    await audit.record(
+        session,
+        org_id=org_id,
+        actor=current_user.email,
+        action="approval.requested",
+        entity="ApprovalRequest",
+        entity_id=approval.id,
+        payload={"action": "send_reminder", "invoice_id": str(invoice_id)},
+    )
+    await session.commit()
+    await session.refresh(approval)
+    return approval

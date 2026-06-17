@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Button, Card, Text, Title } from "@tremor/react";
-import { useARReminder } from "../../hooks/useARWorklist";
+import { useARReminder, useSendReminder } from "../../hooks/useARWorklist";
 
 interface Props {
   invoiceId: string;
@@ -8,11 +9,19 @@ interface Props {
 
 export function ReminderModal({ invoiceId, onClose }: Props) {
   const { data, isLoading, isError } = useARReminder(invoiceId);
+  const sendReminder = useSendReminder();
+  const [sent, setSent] = useState(false);
 
   const handleCopy = () => {
     if (data?.reminder_text) {
       navigator.clipboard.writeText(data.reminder_text);
     }
+  };
+
+  const handleSend = () => {
+    sendReminder.mutate(invoiceId, {
+      onSuccess: () => setSent(true),
+    });
   };
 
   return (
@@ -28,7 +37,13 @@ export function ReminderModal({ invoiceId, onClose }: Props) {
         {isLoading && <Text className="text-gray-400">Yükleniyor...</Text>}
         {isError && <Text className="text-red-500">Taslak oluşturulamadı.</Text>}
 
-        {data && (
+        {sent && (
+          <Text className="text-green-600 font-medium">
+            Hatırlatma onay kuyruğuna gönderildi.
+          </Text>
+        )}
+
+        {data && !sent && (
           <>
             <pre className="bg-gray-50 rounded p-4 text-sm text-gray-700 whitespace-pre-wrap font-sans border border-gray-200">
               {data.reminder_text}
@@ -37,11 +52,20 @@ export function ReminderModal({ invoiceId, onClose }: Props) {
               <Button variant="secondary" onClick={onClose}>
                 Kapat
               </Button>
-              <Button onClick={handleCopy}>
+              <Button variant="secondary" onClick={handleCopy}>
                 Panoya Kopyala
+              </Button>
+              <Button loading={sendReminder.isPending} onClick={handleSend}>
+                Hatırlatma Gönder
               </Button>
             </div>
           </>
+        )}
+
+        {sent && (
+          <div className="flex justify-end mt-4">
+            <Button onClick={onClose}>Kapat</Button>
+          </div>
         )}
       </Card>
     </div>

@@ -134,6 +134,8 @@ async def test_chat_no_api_key_returns_503(db_session: AsyncSession, org: Organi
 
 
 async def test_variance_summary_returns_data(db_session: AsyncSession, org: Organization) -> None:
+    mock_user = _make_user(org.id)
+    app.dependency_overrides[get_current_user] = lambda: mock_user
     app.dependency_overrides[get_current_org_id] = lambda: org.id
     app.dependency_overrides[get_claude_client] = lambda: _make_claude_mock()
 
@@ -162,6 +164,8 @@ async def test_variance_summary_returns_data(db_session: AsyncSession, org: Orga
 async def test_variance_summary_no_api_key_returns_503(
     db_session: AsyncSession, org: Organization
 ) -> None:
+    mock_user = _make_user(org.id)
+    app.dependency_overrides[get_current_user] = lambda: mock_user
     app.dependency_overrides[get_current_org_id] = lambda: org.id
     app.dependency_overrides[get_claude_client] = lambda: _make_claude_mock()
 

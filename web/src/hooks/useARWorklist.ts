@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
-import type { ARWorklistItem } from "../lib/apiTypes";
+import type { ApprovalRequestRow, ARWorklistItem } from "../lib/apiTypes";
 
 export function useARWorklist() {
   return useQuery({
@@ -22,5 +22,16 @@ export function useARReminder(invoiceId: string | null) {
       return data;
     },
     enabled: !!invoiceId,
+  });
+}
+
+export function useSendReminder() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (invoiceId: string) =>
+      api.post<ApprovalRequestRow>(`/api/v1/ar/${invoiceId}/reminder/send`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["approvals"] });
+    },
   });
 }
