@@ -41,6 +41,12 @@ export function AppShell({ user, onLogout, children }: Props) {
           >
             Anomaliler
           </a>
+          <a
+            href="/alerts"
+            className="flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100"
+          >
+            Uyarılar
+          </a>
         </nav>
         <div className="px-4 py-3 border-t border-gray-100">
           <Text className="text-xs text-gray-500 truncate">{user.email}</Text>

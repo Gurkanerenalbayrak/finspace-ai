@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from app.api.v1.accounts import router as accounts_router
+from app.api.v1.alerts import router as alerts_router
 from app.api.v1.anomalies import router as anomalies_router
 from app.api.v1.ar import router as ar_router
 from app.api.v1.auth import router as auth_router
@@ -43,6 +44,7 @@ app.include_router(forecast_router, prefix="/api/v1")
 app.include_router(ar_router, prefix="/api/v1")
 app.include_router(fx_router, prefix="/api/v1")
 app.include_router(anomalies_router, prefix="/api/v1")
+app.include_router(alerts_router, prefix="/api/v1")
 
 
 @app.get("/healthz")

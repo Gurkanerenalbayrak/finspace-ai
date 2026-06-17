@@ -55,3 +55,31 @@ export interface AnomalyRow {
   related_entity_id: string | null;
   created_at: string;
 }
+
+export interface AnomalyEmbedded {
+  id: string;
+  rule_code: string;
+  severity: "low" | "medium" | "high";
+  explanation: string;
+}
+
+export interface AlertRow {
+  id: string;
+  anomaly_id: string;
+  channel: string;
+  status: "open" | "acknowledged" | "resolved";
+  sent_at: string | null;
+  acknowledged_at: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  anomaly: AnomalyEmbedded;
+}
+
+export interface OrgAlertConfigRow {
+  enabled: boolean;
+  alert_min_severity: "low" | "medium" | "high";
+  throttle_minutes: number;
+  slack_webhook_url: string | null;
+  generic_webhook_url: string | null;
+  email_to: string | null;
+}

@@ -212,7 +212,56 @@ def scan_anomalies(org_id_str: str) -> None:
     async def _run() -> None:
         async with AsyncSessionLocal() as session:
             scanner = AnomalyScanner(session, UUID(org_id_str))
-            await scanner.scan()
+            new_anomalies = await scanner.scan()
+        if new_anomalies:
+            send_alerts.apply_async(
+                args=[org_id_str, [str(a.id) for a in new_anomalies]],
+                countdown=2,
+            )
+
+    asyncio.run(_run())
+
+
+@celery_app.task(name="workers.send_alerts")  # type: ignore[untyped-decorator]
+def send_alerts(org_id_str: str, anomaly_ids: list[str]) -> None:
+    from sqlalchemy import select as sa_select
+
+    from app.core import audit
+    from app.core.alerting import dispatch_alert
+    from app.models.anomaly import Anomaly
+    from app.models.enums import AnomalySeverity
+    from app.models.org_alert_config import OrgAlertConfig
+
+    _SEVERITY_RANK = {AnomalySeverity.LOW: 0, AnomalySeverity.MEDIUM: 1, AnomalySeverity.HIGH: 2}
+
+    async def _run() -> None:
+        org_id = UUID(org_id_str)
+        async with AsyncSessionLocal() as session:
+            cfg_result = await session.execute(
+                sa_select(OrgAlertConfig).where(OrgAlertConfig.org_id == org_id)
+            )
+            config = cfg_result.scalar_one_or_none()
+            if not config or not config.enabled:
+                return
+
+            for aid in anomaly_ids:
+                anomaly = await session.get(Anomaly, UUID(aid))
+                if not anomaly:
+                    continue
+                if _SEVERITY_RANK[anomaly.severity] < _SEVERITY_RANK[config.alert_min_severity]:
+                    continue
+                alerts = await dispatch_alert(session, org_id, anomaly, config)
+                for a in alerts:
+                    await audit.record(
+                        session,
+                        org_id=org_id,
+                        actor="system",
+                        action="alert.dispatched",
+                        entity="Alert",
+                        entity_id=a.id,
+                        payload={"channel": a.channel, "rule_code": anomaly.rule_code},
+                    )
+            await session.commit()
 
     asyncio.run(_run())
 

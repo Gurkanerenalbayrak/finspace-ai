@@ -8,6 +8,7 @@ from app.models.cashflow_entry import CashflowEntry
 from app.models.counterparty import Counterparty
 from app.models.import_batch import ImportBatch
 from app.models.invoice import Invoice, InvoiceLine
+from app.models.org_alert_config import OrgAlertConfig
 from app.models.organization import Organization
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -22,6 +23,7 @@ __all__ = [
     "ImportBatch",
     "Invoice",
     "InvoiceLine",
+    "OrgAlertConfig",
     "Organization",
     "Transaction",
     "User",

@@ -18,5 +18,11 @@ class Settings(BaseSettings):
     minio_secret_key: str = "finspace123"
     minio_bucket: str = "finspace-imports"
 
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_from: str = ""
+    smtp_username: str = ""
+    smtp_password: str = ""
+
 
 settings = Settings()

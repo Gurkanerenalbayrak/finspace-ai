@@ -19,6 +19,7 @@ dependencies = [
     "pyjwt>=2.9,<3",
     "python-multipart>=0.0.32",
     "pyyaml>=6.0.3",
+    "httpx>=0.28.1",
     "redis>=6.4.0",
     "river>=0.21.0",
     "sqlalchemy[asyncio]>=2.0.50",
@@ -28,7 +29,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
     "mypy>=2.1.0",
     "pytest>=9.0.3",
     "pytest-asyncio>=1.4.0",
