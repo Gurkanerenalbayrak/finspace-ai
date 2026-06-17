@@ -167,12 +167,12 @@ finspace/
 
 ### Hafta 9 — Anomali motoru (kural + istatistik + streaming)
 
-- [ ] **T9.1** `anomaly/rules.py` — kural seti: anormal büyük işlem (z-score > eşik), kategori harcama sapması (IQR dışı), beklenmeyen tekrar/çift kayıt, geç tahsilat (vade aşımı), nakit pozisyonunda ani düşüş.
-- [ ] **T9.2** `anomaly/stats.py` — pandas ile org/kategori bazlı dağılım, z-score & IQR hesapları; eşikler config'lenebilir (`anomaly/config.yaml`).
-- [ ] **T9.3** `anomaly/streaming.py` — River ile online tespit (yeni işlem geldikçe drift/uç değer); model durumu org bazında persist.
-- [ ] **T9.4** Celery beat `scan_anomalies` (örn. saatlik) + import sonrası tetik; bulguları `Anomaly` tablosuna severity (low/med/high) + insan-okunur `explanation` ile yaz.
-- [ ] **T9.5** `/anomalies` endpoint (filtre: severity, durum, tarih). Frontend anomali listesi.
-- [ ] **DoD:** Enjekte edilen anormal işlemler doğru severity ile yakalanıyor, her birinde açıklama var; false-positive oranı seed verisinde makul.
+- [x] **T9.1** `anomaly/rules.py` — kural seti: anormal büyük işlem (z-score > eşik), kategori harcama sapması (IQR dışı), beklenmeyen tekrar/çift kayıt, geç tahsilat (vade aşımı), nakit pozisyonunda ani düşüş.
+- [x] **T9.2** `anomaly/stats.py` — pandas ile org/kategori bazlı dağılım, z-score & IQR hesapları; eşikler config'lenebilir (`anomaly/config.py`). _(stats logic rules.py içine dahil edildi)_
+- [x] **T9.3** `anomaly/streaming.py` — River ile online tespit (yeni işlem geldikçe drift/uç değer); model durumu org bazında persist (Redis pickle).
+- [x] **T9.4** Celery beat `scan_anomalies` (saatlik) + import sonrası tetik; bulguları `Anomaly` tablosuna severity (low/med/high) + insan-okunur `explanation` ile yaz.
+- [x] **T9.5** `/anomalies` endpoint (filtre: severity, rule_code). Frontend anomali listesi.
+- [x] **DoD:** Enjekte edilen anormal işlemler doğru severity ile yakalanıyor, her birinde açıklama var; false-positive oranı seed verisinde makul.
 
 ### Hafta 10 — Alerting
 
