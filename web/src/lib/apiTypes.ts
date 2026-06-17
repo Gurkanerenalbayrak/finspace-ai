@@ -45,3 +45,13 @@ export interface FXExposureRow {
   payable: string;
   net_exposure: string;
 }
+
+export interface AnomalyRow {
+  id: string;
+  rule_code: string;
+  severity: "low" | "medium" | "high";
+  explanation: string;
+  related_entity_type: string | null;
+  related_entity_id: string | null;
+  created_at: string;
+}

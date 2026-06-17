@@ -93,6 +93,7 @@ async def run_import_batch(session: AsyncSession, import_batch_id: UUID) -> None
     await session.commit()
     IMPORT_BATCHES_TOTAL.labels(source=batch.source.value, status=batch.status.value).inc()
     refresh_materialized_views.delay()
+    scan_anomalies.apply_async(args=[str(batch.org_id)], countdown=5)
 
 
 @celery_app.task(name="ingestion.process_import_batch")  # type: ignore[untyped-decorator]
@@ -174,6 +175,7 @@ async def run_efatura_batch(session: AsyncSession, import_batch_id: UUID) -> Non
     await session.commit()
     IMPORT_BATCHES_TOTAL.labels(source=batch.source.value, status=batch.status.value).inc()
     refresh_materialized_views.delay()
+    scan_anomalies.apply_async(args=[str(batch.org_id)], countdown=5)
 
 
 @celery_app.task(name="ingestion.process_efatura_batch")  # type: ignore[untyped-decorator]
@@ -199,5 +201,37 @@ def refresh_materialized_views() -> None:
             for mv in _MATERIALIZED_VIEWS:
                 await session.execute(text(f"REFRESH MATERIALIZED VIEW {mv}"))
             await session.commit()
+
+    asyncio.run(_run())
+
+
+@celery_app.task(name="workers.scan_anomalies")  # type: ignore[untyped-decorator]
+def scan_anomalies(org_id_str: str) -> None:
+    from app.anomaly.engine import AnomalyScanner
+
+    async def _run() -> None:
+        async with AsyncSessionLocal() as session:
+            scanner = AnomalyScanner(session, UUID(org_id_str))
+            await scanner.scan()
+
+    asyncio.run(_run())
+
+
+@celery_app.task(name="workers.scan_all_anomalies")  # type: ignore[untyped-decorator]
+def scan_all_anomalies() -> None:
+    from sqlalchemy import select as sa_select
+
+    from app.anomaly.engine import AnomalyScanner
+    from app.models import Organization
+
+    async def _run() -> None:
+        async with AsyncSessionLocal() as session:
+            result = await session.execute(sa_select(Organization.id))
+            org_ids = list(result.scalars().all())
+
+        for org_id in org_ids:
+            async with AsyncSessionLocal() as session:
+                scanner = AnomalyScanner(session, org_id)
+                await scanner.scan()
 
     asyncio.run(_run())

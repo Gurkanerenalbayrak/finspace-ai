@@ -23,6 +23,10 @@ celery_app.conf.beat_schedule = {
         "task": "workers.refresh_materialized_views",
         "schedule": crontab(minute="*/15"),
     },
+    "scan-anomalies-hourly": {
+        "task": "workers.scan_all_anomalies",
+        "schedule": crontab(minute="0"),
+    },
 }
 
 _task_start_times: dict[str, float] = {}

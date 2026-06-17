@@ -1,0 +1,7 @@
+Z_SCORE_HIGH: float = 3.5
+Z_SCORE_MED: float = 2.5
+IQR_FACTOR: float = 1.5
+OVERDUE_HIGH_DAYS: int = 60
+OVERDUE_MED_DAYS: int = 30
+CASH_DROP_PCT: float = 0.20
+MIN_SAMPLES: int = 5
