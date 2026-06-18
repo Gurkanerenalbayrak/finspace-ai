@@ -1,5 +1,5 @@
+import { Link } from "react-router-dom";
 import { Upload } from "lucide-react";
-import { Button } from "../ui/button";
 
 export function EmptyDashboard() {
   return (
@@ -11,11 +11,13 @@ export function EmptyDashboard() {
       <p className="text-sm text-slate-500 max-w-xs leading-relaxed mb-6">
         Banka ekstresi veya e-Fatura yükleyerek nakit akışınızı görselleştirmeye başlayın.
       </p>
-      <Button disabled variant="secondary" className="gap-2">
+      <Link
+        to="/import"
+        className="inline-flex items-center gap-2 h-9 px-4 bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-medium rounded-lg transition-all duration-150 active:scale-[0.98]"
+      >
         <Upload className="h-4 w-4" />
         Veri İçe Aktar
-      </Button>
-      <p className="text-xs text-slate-400 mt-3">API entegrasyonu yakında</p>
+      </Link>
     </div>
   );
 }

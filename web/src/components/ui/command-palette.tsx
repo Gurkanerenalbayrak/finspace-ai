@@ -9,16 +9,24 @@ import {
   Bell,
   Bot,
   CheckSquare,
+  Upload,
+  Receipt,
+  List,
+  User,
 } from "lucide-react";
 
 const PAGES = [
   { label: "Dashboard", to: "/", icon: LayoutDashboard },
+  { label: "Veri Yükle", to: "/import", icon: Upload },
+  { label: "İşlemler", to: "/transactions", icon: List },
+  { label: "Faturalar", to: "/invoices", icon: Receipt },
   { label: "Forecast", to: "/forecast", icon: TrendingUp },
   { label: "AR / Tahsilat", to: "/ar", icon: FileText },
   { label: "Anomaliler", to: "/anomalies", icon: AlertTriangle },
   { label: "Uyarılar", to: "/alerts", icon: Bell },
   { label: "AI CFO", to: "/ai", icon: Bot },
   { label: "Onaylar", to: "/approvals", icon: CheckSquare },
+  { label: "Profil", to: "/profile", icon: User },
 ];
 
 interface Props {

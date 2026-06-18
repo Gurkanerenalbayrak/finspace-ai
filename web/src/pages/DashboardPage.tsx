@@ -26,6 +26,7 @@ function daysAgo(n: number) {
   return d.toISOString().slice(0, 10);
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function DashboardPage({ user: _user }: Props) {
   const [activeRange, setActiveRange] = useState(1); // default 30G
   const [dateFrom, setDateFrom] = useState(thirtyDaysAgo);

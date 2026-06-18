@@ -12,12 +12,19 @@ import {
   LogOut,
   Search,
   Bell as BellIcon,
+  Upload,
+  Receipt,
+  List,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { AuthUser } from "../hooks/useAuth";
 import { CommandPalette } from "./ui/command-palette";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/import", label: "Veri Yükle", icon: Upload },
+  { to: "/transactions", label: "İşlemler", icon: List },
+  { to: "/invoices", label: "Faturalar", icon: Receipt },
   { to: "/forecast", label: "Forecast", icon: TrendingUp },
   { to: "/ar", label: "AR / Tahsilat", icon: FileText },
   { to: "/anomalies", label: "Anomaliler", icon: AlertTriangle },
@@ -28,12 +35,16 @@ const NAV_ITEMS = [
 
 const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
   "/": { title: "Dashboard", subtitle: "Nakit pozisyonu & finansal özet" },
+  "/import": { title: "Veri Yükle", subtitle: "Banka ekstresi veya e-Fatura içe aktar" },
+  "/transactions": { title: "İşlemler", subtitle: "Banka işlem geçmişi" },
+  "/invoices": { title: "Faturalar", subtitle: "e-Fatura listesi — satış & alış" },
   "/forecast": { title: "Forecast", subtitle: "13 haftalık nakit projeksiyonu" },
   "/ar": { title: "AR / Tahsilat", subtitle: "Açık alacaklar ve tahsilat takibi" },
   "/anomalies": { title: "Anomaliler", subtitle: "Otomatik tespit edilen finansal anomaliler" },
   "/alerts": { title: "Uyarılar", subtitle: "Anomali bildirimleri ve kanal ayarları" },
   "/ai": { title: "AI CFO", subtitle: "Yapay zeka destekli finansal asistan" },
   "/approvals": { title: "Onay Kuyruğu", subtitle: "İnsan onayı gerektiren işlemler" },
+  "/profile": { title: "Profil", subtitle: "Hesap bilgileri ve gizlilik ayarları" },
 };
 
 interface Props {
@@ -122,7 +133,7 @@ export function AppShell({ user, onLogout, children }: Props) {
 
         {/* User footer */}
         <div className="border-t border-white/[0.07] pt-3.5 pb-4 mx-3.5">
-          <div className="flex items-center gap-2.5 px-2.5">
+          <Link to="/profile" className="flex items-center gap-2.5 px-2.5 py-1 rounded-lg hover:bg-white/5 transition-colors group">
             <div className="w-[34px] h-[34px] rounded-full bg-indigo-500 flex items-center justify-center flex-shrink-0">
               <span className="text-white text-[13px] font-semibold">{getInitials(user.full_name || user.email)}</span>
             </div>
@@ -131,13 +142,13 @@ export function AppShell({ user, onLogout, children }: Props) {
               <p className="text-white/40 text-[11px] truncate">{user.email}</p>
             </div>
             <button
-              onClick={onLogout}
+              onClick={(e) => { e.preventDefault(); onLogout(); }}
               title="Çıkış yap"
               className="text-[#71717a] hover:text-white/70 transition-colors p-1 rounded flex"
             >
               <LogOut className="h-[17px] w-[17px]" />
             </button>
-          </div>
+          </Link>
         </div>
       </aside>
 
