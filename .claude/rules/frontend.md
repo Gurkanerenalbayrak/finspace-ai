@@ -1,5 +1,5 @@
 ---
-description: Finspace frontend (React + Vite + Tremor) kuralları
+description: Finspace frontend (React + Vite + shadcn/ui) kuralları
 paths:
   - "web/**"
 ---
@@ -7,7 +7,14 @@ paths:
 # Frontend kuralları
 
 ## UI & stil
-- Yalnızca **Tremor + Tailwind** çekirdek utility'leri. Rastgele CSS framework/komponent kütüphanesi ekleme.
+- **shadcn/ui** (Radix UI tabanlı, CVA + tailwind-merge) komponentleri kullan. Tremor KULLANMA — kaldırıldı.
+- Komponent dosyaları `src/components/ui/` altında. Yeni komponent eklerken CVA pattern'ini takip et.
+- Animasyonlar: **framer-motion** (`motion.div`, `AnimatePresence`). Saf CSS animasyon yeterince basit olmadıkça tercih et.
+- Chartlar: **recharts** ile doğrudan `<AreaChart>`, `<LineChart>` vb. Tremor'un chart wrapper'larını kullanma.
+- Tablolar: **@tanstack/react-table** (sorting, column tanımları). Düz `<table>` HTML + Tailwind ile render.
+- Formlar: **react-hook-form** + **zod** schema. Tremor `TextInput`/`Select` yerine `src/components/ui/input.tsx` ve `src/components/ui/select.tsx`.
+- Toast: **sonner** (`import { toast } from "sonner"`). Direkt `alert()` / `window.confirm()` kullanma.
+- İkonlar: **lucide-react** (`import { IconName } from "lucide-react"`).
 - Erişilebilirlik: form alanlarında `label`, anlamlı `aria-*`; klavye ile gezilebilir.
 
 ## Para & sayı

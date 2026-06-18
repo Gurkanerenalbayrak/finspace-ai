@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Card, Tab, TabGroup, TabList, TabPanel, TabPanels, Title } from "@tremor/react";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/ui/tabs";
+import { Skeleton } from "../components/ui/skeleton";
 import { AlertTable } from "../components/alerts/AlertTable";
 import { AlertSettings } from "../components/alerts/AlertSettings";
 import { useAlerts } from "../hooks/useAlerts";
@@ -9,52 +11,62 @@ const STATUS_TABS = [
   { label: "Açık", value: "open" },
   { label: "Onaylı", value: "acknowledged" },
   { label: "Çözüldü", value: "resolved" },
-];
+] as const;
 
 export function AlertsPage() {
-  const [inboxTab, setInboxTab] = useState(0);
-  const selectedStatus = STATUS_TABS[inboxTab]?.value;
+  const [statusTab, setStatusTab] = useState("0");
+  const selectedStatus = STATUS_TABS[Number(statusTab)]?.value;
   const { data: alerts = [], isLoading } = useAlerts(selectedStatus);
 
   return (
-    <div className="p-6 space-y-6">
-      <Title>Uyarılar</Title>
+    <div className="p-8 space-y-6 max-w-[1200px]">
+      <div>
+        <h1 className="text-xl font-bold text-slate-900">Uyarılar</h1>
+        <p className="text-sm text-slate-500 mt-0.5">Anomali bildirimleri ve kanal ayarları</p>
+      </div>
 
-      <TabGroup>
-        <TabList>
-          <Tab>Gelen Kutusu</Tab>
-          <Tab>Kanal Ayarları</Tab>
-        </TabList>
+      <Tabs defaultValue="inbox">
+        <TabsList>
+          <TabsTrigger value="inbox">Gelen Kutusu</TabsTrigger>
+          <TabsTrigger value="settings">Kanal Ayarları</TabsTrigger>
+        </TabsList>
 
-        <TabPanels>
-          {/* Inbox */}
-          <TabPanel>
-            <Card className="mt-4">
-              <TabGroup index={inboxTab} onIndexChange={setInboxTab}>
-                <TabList variant="solid" className="mb-4">
-                  {STATUS_TABS.map((t) => (
-                    <Tab key={t.label}>{t.label}</Tab>
+        {/* Inbox */}
+        <TabsContent value="inbox">
+          <Card>
+            <CardContent className="pt-5">
+              <Tabs value={statusTab} onValueChange={setStatusTab} className="mb-4">
+                <TabsList>
+                  {STATUS_TABS.map((t, i) => (
+                    <TabsTrigger key={t.label} value={String(i)} className="text-xs">
+                      {t.label}
+                    </TabsTrigger>
                   ))}
-                </TabList>
-              </TabGroup>
-
+                </TabsList>
+              </Tabs>
               {isLoading ? (
-                <p className="text-sm text-gray-400">Yükleniyor…</p>
+                <div className="space-y-3">
+                  {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}
+                </div>
               ) : (
                 <AlertTable alerts={alerts} />
               )}
-            </Card>
-          </TabPanel>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-          {/* Settings */}
-          <TabPanel>
-            <Card className="mt-4">
-              <Title className="mb-4">Bildirim Kanalı Ayarları</Title>
+        {/* Settings */}
+        <TabsContent value="settings">
+          <Card>
+            <CardHeader>
+              <CardTitle>Bildirim Kanalı Ayarları</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
               <AlertSettings />
-            </Card>
-          </TabPanel>
-        </TabPanels>
-      </TabGroup>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

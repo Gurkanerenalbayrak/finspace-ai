@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "sonner";
 import { queryClient } from "./lib/queryClient";
 import { useAuth } from "./hooks/useAuth";
 import { LoginPage } from "./pages/LoginPage";
@@ -53,6 +54,18 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AppRoutes />
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            style: {
+              background: "#fff",
+              border: "1px solid #e2e8f0",
+              color: "#0f172a",
+              borderRadius: "0.75rem",
+              fontSize: "14px",
+            },
+          }}
+        />
       </BrowserRouter>
     </QueryClientProvider>
   );

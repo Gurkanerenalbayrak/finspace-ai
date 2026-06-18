@@ -1,19 +1,12 @@
-import {
-  Badge,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-  Text,
-} from "@tremor/react";
+import { Badge } from "../ui/badge";
 import type { AnomalyRow } from "../../lib/apiTypes";
 
-const SEVERITY_COLOR: Record<string, "gray" | "yellow" | "red"> = {
-  low: "gray",
-  medium: "yellow",
-  high: "red",
+type BadgeVariant = "secondary" | "warning" | "destructive";
+
+const SEVERITY_VARIANT: Record<string, BadgeVariant> = {
+  low: "secondary",
+  medium: "warning",
+  high: "destructive",
 };
 
 const SEVERITY_LABEL: Record<string, string> = {
@@ -37,44 +30,45 @@ interface Props {
 export function AnomalyList({ rows }: Props) {
   if (rows.length === 0) {
     return (
-      <div className="text-center py-12 text-gray-400">
-        <Text>Henüz anomali tespit edilmedi.</Text>
+      <div className="text-center py-12">
+        <p className="text-sm text-slate-400">Henüz anomali tespit edilmedi.</p>
       </div>
     );
   }
 
   return (
-    <Table>
-      <TableHead>
-        <TableRow>
-          <TableHeaderCell>Tarih</TableHeaderCell>
-          <TableHeaderCell>Kural</TableHeaderCell>
-          <TableHeaderCell>Önem</TableHeaderCell>
-          <TableHeaderCell>Açıklama</TableHeaderCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.id}>
-            <TableCell className="text-sm text-gray-500 whitespace-nowrap">
-              {new Date(row.created_at).toLocaleDateString("tr-TR")}
-            </TableCell>
-            <TableCell>
-              <span className="text-sm font-mono text-gray-700">
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-slate-100">
+            {["Tarih", "Kural", "Önem", "Açıklama"].map((h) => (
+              <th key={h} className="text-left text-xs font-medium text-slate-500 py-3 px-3 first:pl-0">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+              <td className="py-3 px-3 first:pl-0 text-xs text-slate-400 whitespace-nowrap">
+                {new Date(row.created_at).toLocaleDateString("tr-TR")}
+              </td>
+              <td className="py-3 px-3 font-mono text-xs text-slate-600">
                 {RULE_LABEL[row.rule_code] ?? row.rule_code}
-              </span>
-            </TableCell>
-            <TableCell>
-              <Badge color={SEVERITY_COLOR[row.severity] ?? "gray"}>
-                {SEVERITY_LABEL[row.severity] ?? row.severity}
-              </Badge>
-            </TableCell>
-            <TableCell>
-              <Text className="text-sm">{row.explanation}</Text>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+              </td>
+              <td className="py-3 px-3">
+                <Badge variant={SEVERITY_VARIANT[row.severity] ?? "secondary"}>
+                  {SEVERITY_LABEL[row.severity] ?? row.severity}
+                </Badge>
+              </td>
+              <td className="py-3 px-3 text-slate-700 max-w-xs">
+                {row.explanation}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

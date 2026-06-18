@@ -1,4 +1,7 @@
-import { Card, Text, Title } from "@tremor/react";
+import { Clock } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { Skeleton } from "../ui/skeleton";
 import { useVarianceSummary } from "../../hooks/useVarianceSummary";
 
 interface Props {
@@ -10,25 +13,36 @@ export function VarianceSummaryCard({ currency = "TRY" }: Props) {
 
   return (
     <Card>
-      <Title>AI Nakit Akışı Yorumu</Title>
-      {isLoading && (
-        <Text className="text-gray-400 animate-pulse mt-2">Analiz hazırlanıyor…</Text>
-      )}
-      {isError && (
-        <Text className="text-red-500 mt-2">
-          AI servisi şu anda kullanılamıyor.
-        </Text>
-      )}
-      {data && (
-        <>
-          <Text className="mt-3 text-gray-700 leading-relaxed whitespace-pre-wrap">
-            {data.summary}
-          </Text>
-          {data.cached && (
-            <Text className="text-xs text-gray-400 mt-2">Önbellekten — son 1 saat içinde oluşturuldu.</Text>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle>AI Nakit Yorumu</CardTitle>
+          {data?.cached && (
+            <Badge variant="secondary" className="gap-1 text-[11px]">
+              <Clock className="h-3 w-3" />
+              Önbellekten
+            </Badge>
           )}
-        </>
-      )}
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0">
+        {isLoading && (
+          <div className="space-y-2">
+            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="h-3.5 w-5/6" />
+            <Skeleton className="h-3.5 w-4/5" />
+            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="h-3.5 w-3/4" />
+          </div>
+        )}
+        {isError && (
+          <p className="text-sm text-red-500">AI servisi şu anda kullanılamıyor.</p>
+        )}
+        {data && (
+          <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+            {data.summary}
+          </p>
+        )}
+      </CardContent>
     </Card>
   );
 }

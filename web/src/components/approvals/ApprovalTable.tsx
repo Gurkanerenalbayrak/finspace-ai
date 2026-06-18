@@ -1,23 +1,31 @@
 import { useState } from "react";
+import { CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Textarea } from "../ui/textarea";
 import {
-  Badge,
-  Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-  Text,
-  TextInput,
-} from "@tremor/react";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "../ui/dialog";
 import type { ApprovalRequestRow } from "../../lib/apiTypes";
 import { useApproveRequest, useRejectRequest } from "../../hooks/useApprovals";
 
-const STATUS_COLOR: Record<string, "yellow" | "green" | "red"> = {
-  pending: "yellow",
-  approved: "green",
-  rejected: "red",
+type BadgeVariant = "warning" | "success" | "destructive" | "secondary";
+
+const STATUS_VARIANT: Record<string, BadgeVariant> = {
+  pending: "warning",
+  approved: "success",
+  rejected: "destructive",
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: "Bekliyor",
+  approved: "Onaylandı",
+  rejected: "Reddedildi",
 };
 
 interface Props {
@@ -30,90 +38,121 @@ export function ApprovalTable({ rows }: Props) {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
 
-  function handleApprove(id: string) {
-    approve.mutate(id);
-  }
+  const handleApprove = (id: string) => {
+    approve.mutate(id, {
+      onSuccess: () => toast.success("Talep onaylandı"),
+      onError: () => toast.error("İşlem başarısız"),
+    });
+  };
 
-  function handleReject(id: string) {
-    reject.mutate({ approvalId: id, reason });
-    setRejectingId(null);
-    setReason("");
-  }
+  const handleReject = () => {
+    if (!rejectingId) return;
+    reject.mutate({ approvalId: rejectingId, reason }, {
+      onSuccess: () => {
+        toast.success("Talep reddedildi");
+        setRejectingId(null);
+        setReason("");
+      },
+      onError: () => toast.error("İşlem başarısız"),
+    });
+  };
 
   if (rows.length === 0) {
-    return <Text className="text-gray-500 py-4">Onay bekleyen talep yok.</Text>;
+    return <p className="text-sm text-slate-400 py-8 text-center">Onay bekleyen talep yok.</p>;
   }
 
   return (
-    <Table>
-      <TableHead>
-        <TableRow>
-          <TableHeaderCell>Aksiyon</TableHeaderCell>
-          <TableHeaderCell>Varlık</TableHeaderCell>
-          <TableHeaderCell>Talep Eden</TableHeaderCell>
-          <TableHeaderCell>Tarih</TableHeaderCell>
-          <TableHeaderCell>Durum</TableHeaderCell>
-          <TableHeaderCell>İşlem</TableHeaderCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.id}>
-            <TableCell>{row.action}</TableCell>
-            <TableCell className="text-xs text-gray-500">
-              {row.payload?.invoice_number as string ?? row.entity_id ?? "-"}
-            </TableCell>
-            <TableCell className="text-xs">{row.requested_by.slice(0, 8)}…</TableCell>
-            <TableCell className="text-xs">
-              {new Date(row.created_at).toLocaleDateString("tr-TR")}
-            </TableCell>
-            <TableCell>
-              <Badge color={STATUS_COLOR[row.status] ?? "gray"}>{row.status}</Badge>
-            </TableCell>
-            <TableCell>
-              {row.status === "pending" && (
-                <div className="flex gap-2 items-center">
-                  <Button
-                    size="xs"
-                    color="green"
-                    loading={approve.isPending}
-                    onClick={() => handleApprove(row.id)}
-                  >
-                    Onayla
-                  </Button>
-                  {rejectingId === row.id ? (
-                    <div className="flex gap-1">
-                      <TextInput
-                        className="w-32 text-xs"
-                        placeholder="Neden?"
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                      />
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-100">
+              {["Aksiyon", "Varlık", "Talep Eden", "Tarih", "Durum", ""].map((h, i) => (
+                <th key={i} className="text-left text-xs font-medium text-slate-500 py-3 px-3 first:pl-0">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                <td className="py-3 px-3 first:pl-0 font-medium text-slate-700">{row.action}</td>
+                <td className="py-3 px-3 text-xs text-slate-400 font-mono">
+                  {(row.payload?.invoice_number as string) ?? row.entity_id ?? "—"}
+                </td>
+                <td className="py-3 px-3 text-xs text-slate-500">
+                  {row.requested_by.slice(0, 8)}…
+                </td>
+                <td className="py-3 px-3 text-xs text-slate-400 whitespace-nowrap">
+                  {new Date(row.created_at).toLocaleDateString("tr-TR")}
+                </td>
+                <td className="py-3 px-3">
+                  <Badge variant={STATUS_VARIANT[row.status] ?? "secondary"}>
+                    {STATUS_LABEL[row.status] ?? row.status}
+                  </Badge>
+                </td>
+                <td className="py-3 px-3 last:pr-0">
+                  {row.status === "pending" && (
+                    <div className="flex items-center gap-1.5">
                       <Button
-                        size="xs"
-                        color="red"
-                        loading={reject.isPending}
-                        onClick={() => handleReject(row.id)}
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 gap-1"
+                        disabled={approve.isPending}
+                        onClick={() => handleApprove(row.id)}
                       >
+                        {approve.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle className="h-3.5 w-3.5" />}
+                        Onayla
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 text-xs text-red-500 hover:text-red-600 hover:bg-red-50 gap-1"
+                        onClick={() => { setRejectingId(row.id); setReason(""); }}
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
                         Reddet
                       </Button>
                     </div>
-                  ) : (
-                    <Button
-                      size="xs"
-                      variant="secondary"
-                      color="red"
-                      onClick={() => setRejectingId(row.id)}
-                    >
-                      Reddet
-                    </Button>
                   )}
-                </div>
-              )}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Reject Dialog */}
+      <Dialog open={!!rejectingId} onOpenChange={(open) => { if (!open) setRejectingId(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Talebi Reddet</DialogTitle>
+            <DialogDescription>Red sebebini belirtin (opsiyonel)</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Red sebebi..."
+            className="min-h-[100px] mt-2"
+          />
+          <div className="flex gap-2 justify-end mt-2">
+            <Button variant="secondary" size="sm" onClick={() => setRejectingId(null)}>
+              İptal
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={reject.isPending}
+              onClick={handleReject}
+              className="gap-1.5"
+            >
+              {reject.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Reddet
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

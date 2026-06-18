@@ -1,17 +1,22 @@
-import { Badge, Button, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@tremor/react";
+import { Loader2 } from "lucide-react";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import type { AlertRow } from "../../lib/apiTypes";
 import { useAcknowledgeAlert, useResolveAlert } from "../../hooks/useAlerts";
+import { toast } from "sonner";
 
-const SEVERITY_COLOR: Record<string, "gray" | "yellow" | "red"> = {
-  low: "gray",
-  medium: "yellow",
-  high: "red",
+type BadgeVariant = "default" | "secondary" | "warning" | "success" | "destructive";
+
+const SEVERITY_VARIANT: Record<string, BadgeVariant> = {
+  low: "secondary",
+  medium: "warning",
+  high: "destructive",
 };
 
-const STATUS_COLOR: Record<string, "yellow" | "blue" | "green"> = {
-  open: "yellow",
-  acknowledged: "blue",
-  resolved: "green",
+const STATUS_VARIANT: Record<string, BadgeVariant> = {
+  open: "default",
+  acknowledged: "warning",
+  resolved: "success",
 };
 
 const RULE_LABEL: Record<string, string> = {
@@ -24,8 +29,14 @@ const RULE_LABEL: Record<string, string> = {
 
 const STATUS_LABEL: Record<string, string> = {
   open: "Açık",
-  acknowledged: "Onaylandı",
+  acknowledged: "Okundu",
   resolved: "Çözüldü",
+};
+
+const SEVERITY_LABEL: Record<string, string> = {
+  low: "Düşük",
+  medium: "Orta",
+  high: "Yüksek",
 };
 
 interface Props {
@@ -38,76 +49,83 @@ export function AlertTable({ alerts }: Props) {
 
   if (alerts.length === 0) {
     return (
-      <p className="text-sm text-gray-400 py-8 text-center">Henüz uyarı yok.</p>
+      <p className="text-sm text-slate-400 py-8 text-center">Henüz uyarı yok.</p>
     );
   }
 
   return (
-    <Table>
-      <TableHead>
-        <TableRow>
-          <TableHeaderCell>Tarih</TableHeaderCell>
-          <TableHeaderCell>Kanal</TableHeaderCell>
-          <TableHeaderCell>Kural</TableHeaderCell>
-          <TableHeaderCell>Önem</TableHeaderCell>
-          <TableHeaderCell>Açıklama</TableHeaderCell>
-          <TableHeaderCell>Durum</TableHeaderCell>
-          <TableHeaderCell>Aksiyonlar</TableHeaderCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {alerts.map((alert) => (
-          <TableRow key={alert.id}>
-            <TableCell className="text-xs text-gray-500 whitespace-nowrap">
-              {new Date(alert.created_at).toLocaleString("tr-TR")}
-            </TableCell>
-            <TableCell>
-              <Badge color="gray">{alert.channel}</Badge>
-            </TableCell>
-            <TableCell className="text-xs font-medium">
-              {RULE_LABEL[alert.anomaly.rule_code] ?? alert.anomaly.rule_code}
-            </TableCell>
-            <TableCell>
-              <Badge color={SEVERITY_COLOR[alert.anomaly.severity] ?? "gray"}>
-                {alert.anomaly.severity}
-              </Badge>
-            </TableCell>
-            <TableCell className="text-xs max-w-xs truncate">
-              {alert.anomaly.explanation}
-            </TableCell>
-            <TableCell>
-              <Badge color={STATUS_COLOR[alert.status] ?? "gray"}>
-                {STATUS_LABEL[alert.status] ?? alert.status}
-              </Badge>
-            </TableCell>
-            <TableCell>
-              <div className="flex gap-2">
-                {alert.status === "open" && (
-                  <Button
-                    size="xs"
-                    variant="secondary"
-                    loading={ack.isPending}
-                    onClick={() => ack.mutate(alert.id)}
-                  >
-                    Onayla
-                  </Button>
-                )}
-                {(alert.status === "open" || alert.status === "acknowledged") && (
-                  <Button
-                    size="xs"
-                    variant="secondary"
-                    color="green"
-                    loading={resolve.isPending}
-                    onClick={() => resolve.mutate(alert.id)}
-                  >
-                    Çöz
-                  </Button>
-                )}
-              </div>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-slate-100">
+            {["Tarih", "Kanal", "Kural", "Önem", "Açıklama", "Durum", ""].map((h, i) => (
+              <th key={i} className="text-left text-xs font-medium text-slate-500 py-3 px-3 first:pl-0">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {alerts.map((alert) => (
+            <tr key={alert.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+              <td className="py-3 px-3 first:pl-0 text-xs text-slate-400 whitespace-nowrap">
+                {new Date(alert.created_at).toLocaleString("tr-TR")}
+              </td>
+              <td className="py-3 px-3">
+                <Badge variant="secondary" className="font-mono text-[11px]">{alert.channel}</Badge>
+              </td>
+              <td className="py-3 px-3 text-xs font-medium text-slate-600">
+                {RULE_LABEL[alert.anomaly.rule_code] ?? alert.anomaly.rule_code}
+              </td>
+              <td className="py-3 px-3">
+                <Badge variant={SEVERITY_VARIANT[alert.anomaly.severity] ?? "secondary"}>
+                  {SEVERITY_LABEL[alert.anomaly.severity] ?? alert.anomaly.severity}
+                </Badge>
+              </td>
+              <td className="py-3 px-3 text-xs text-slate-600 max-w-xs truncate">
+                {alert.anomaly.explanation}
+              </td>
+              <td className="py-3 px-3">
+                <Badge variant={STATUS_VARIANT[alert.status] ?? "secondary"}>
+                  {STATUS_LABEL[alert.status] ?? alert.status}
+                </Badge>
+              </td>
+              <td className="py-3 px-3 last:pr-0">
+                <div className="flex gap-1.5">
+                  {alert.status === "open" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs"
+                      disabled={ack.isPending}
+                      onClick={() => ack.mutate(alert.id, {
+                        onSuccess: () => toast.success("Uyarı okundu olarak işaretlendi"),
+                      })}
+                    >
+                      {ack.isPending && <Loader2 className="h-3 w-3 animate-spin mr-1" />}
+                      Onayla
+                    </Button>
+                  )}
+                  {(alert.status === "open" || alert.status === "acknowledged") && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
+                      disabled={resolve.isPending}
+                      onClick={() => resolve.mutate(alert.id, {
+                        onSuccess: () => toast.success("Uyarı çözüldü"),
+                      })}
+                    >
+                      {resolve.isPending && <Loader2 className="h-3 w-3 animate-spin mr-1" />}
+                      Çöz
+                    </Button>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
