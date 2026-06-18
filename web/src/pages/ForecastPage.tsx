@@ -6,12 +6,7 @@ export function ForecastPage({ user: _user }: { user: unknown }) {
   const forecast = useForecast(13, "TRY");
 
   return (
-    <div className="p-8 space-y-6 max-w-[1200px]">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">Forecast</h1>
-        <p className="text-sm text-slate-500 mt-0.5">13 haftalık nakit akışı projeksiyonu</p>
-      </div>
-
+    <div className="px-8 py-7 space-y-5 max-w-[1200px]">
       <ForecastChart
         data={forecast.data}
         isLoading={forecast.isLoading}

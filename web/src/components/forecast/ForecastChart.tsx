@@ -115,6 +115,23 @@ export function ForecastChart({ data, isLoading, isError, onRetry }: Props) {
     rows.some((r) => parseMoney(r[closingKey] as string) < thresholdNum);
 
   return (
+    <>
+    {belowThreshold && (
+      <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3.5 mb-5">
+        <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+          <AlertTriangle className="h-5 w-5" />
+        </div>
+        <div className="flex-1">
+          <p className="text-sm font-semibold text-amber-800">Eşik altı nakit uyarısı</p>
+          <p className="text-sm text-amber-700 mt-0.5">
+            {scenario === "base" ? "Baz" : scenario === "optimistic" ? "İyimser" : "Kötümser"} senaryoda nakit eşiğin altına düşüyor.
+          </p>
+        </div>
+        <button className="bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition-colors flex-shrink-0">
+          Aksiyon öner
+        </button>
+      </div>
+    )}
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
@@ -202,5 +219,6 @@ export function ForecastChart({ data, isLoading, isError, onRetry }: Props) {
         </ResponsiveContainer>
       </CardContent>
     </Card>
+    </>
   );
 }
