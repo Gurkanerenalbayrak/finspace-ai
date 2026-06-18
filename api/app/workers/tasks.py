@@ -1,12 +1,15 @@
 import asyncio
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from uuid import UUID
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
+from app.config import settings
 from app.core.audit import record
 from app.core.storage import download_bytes
-from app.db.session import AsyncSessionLocal
 from app.ingestion.cashflow_marker import mark_invoices_as_cashflow_entries
 from app.ingestion.csv_parser import RowError, UnknownTemplateError, parse_bank_statement
 from app.ingestion.dedup import filter_duplicates
@@ -17,6 +20,26 @@ from app.models import ImportBatch, Organization
 from app.models.enums import ImportBatchStatus
 from app.observability.metrics import IMPORT_BATCHES_TOTAL
 from app.workers.celery_app import celery_app
+
+
+@asynccontextmanager
+async def _worker_session() -> AsyncGenerator[AsyncSession, None]:
+    """Create a fresh engine + session per Celery task.
+
+    asyncio.run() spawns a new event loop for each task. asyncpg connections
+    are loop-bound, so a module-level engine accumulates connections tied to
+    dead loops and raises 'Future attached to a different loop'.
+
+    Creating the engine inside asyncio.run() ensures every connection belongs
+    to the current loop. NullPool means no connection is retained after the
+    context exits, so there is nothing to become stale.
+    """
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    try:
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            yield session
+    finally:
+        await engine.dispose()
 
 
 async def run_import_batch(session: AsyncSession, import_batch_id: UUID) -> None:
@@ -99,7 +122,7 @@ async def run_import_batch(session: AsyncSession, import_batch_id: UUID) -> None
 @celery_app.task(name="ingestion.process_import_batch")  # type: ignore[untyped-decorator]
 def process_import_batch(import_batch_id: str) -> None:
     async def _run() -> None:
-        async with AsyncSessionLocal() as session:
+        async with _worker_session() as session:
             await run_import_batch(session, UUID(import_batch_id))
 
     asyncio.run(_run())
@@ -181,7 +204,7 @@ async def run_efatura_batch(session: AsyncSession, import_batch_id: UUID) -> Non
 @celery_app.task(name="ingestion.process_efatura_batch")  # type: ignore[untyped-decorator]
 def process_efatura_batch(import_batch_id: str) -> None:
     async def _run() -> None:
-        async with AsyncSessionLocal() as session:
+        async with _worker_session() as session:
             await run_efatura_batch(session, UUID(import_batch_id))
 
     asyncio.run(_run())
@@ -197,7 +220,7 @@ _MATERIALIZED_VIEWS = [
 @celery_app.task(name="workers.refresh_materialized_views")  # type: ignore[untyped-decorator]
 def refresh_materialized_views() -> None:
     async def _run() -> None:
-        async with AsyncSessionLocal() as session:
+        async with _worker_session() as session:
             for mv in _MATERIALIZED_VIEWS:
                 await session.execute(text(f"REFRESH MATERIALIZED VIEW {mv}"))
             await session.commit()
@@ -210,7 +233,7 @@ def scan_anomalies(org_id_str: str) -> None:
     from app.anomaly.engine import AnomalyScanner
 
     async def _run() -> None:
-        async with AsyncSessionLocal() as session:
+        async with _worker_session() as session:
             scanner = AnomalyScanner(session, UUID(org_id_str))
             new_anomalies = await scanner.scan()
         if new_anomalies:
@@ -236,7 +259,7 @@ def send_alerts(org_id_str: str, anomaly_ids: list[str]) -> None:
 
     async def _run() -> None:
         org_id = UUID(org_id_str)
-        async with AsyncSessionLocal() as session:
+        async with _worker_session() as session:
             cfg_result = await session.execute(
                 sa_select(OrgAlertConfig).where(OrgAlertConfig.org_id == org_id)
             )
@@ -276,7 +299,7 @@ def execute_reminder(approval_request_id: str) -> None:
     from app.models.org_alert_config import OrgAlertConfig
 
     async def _run() -> None:
-        async with AsyncSessionLocal() as session:
+        async with _worker_session() as session:
             req = await session.get(ApprovalRequest, UUID(approval_request_id))
             if req is None or req.status != ApprovalStatus.APPROVED:
                 return
@@ -313,12 +336,12 @@ def scan_all_anomalies() -> None:
     from app.models import Organization
 
     async def _run() -> None:
-        async with AsyncSessionLocal() as session:
+        async with _worker_session() as session:
             result = await session.execute(sa_select(Organization.id))
             org_ids = list(result.scalars().all())
 
         for org_id in org_ids:
-            async with AsyncSessionLocal() as session:
+            async with _worker_session() as session:
                 scanner = AnomalyScanner(session, org_id)
                 await scanner.scan()
 
