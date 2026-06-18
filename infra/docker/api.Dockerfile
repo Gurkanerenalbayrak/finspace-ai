@@ -8,6 +8,9 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev
 
 COPY app ./app
+COPY alembic ./alembic
+COPY alembic.ini ./alembic.ini
+COPY scripts ./scripts
 RUN uv sync --frozen --no-dev
 
 RUN useradd --create-home --shell /bin/bash appuser && chown -R appuser:appuser /app

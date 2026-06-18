@@ -10,16 +10,12 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
+from app.core.security import hash_password
 from app.db.session import AsyncSessionLocal
 from app.models import BankAccount, Organization, Transaction, User
 from app.models.enums import TransactionSource, UserRole
 
 DEMO_TAX_ID = "1234567890"
-
-
-def _placeholder_password_hash(password: str) -> str:
-    """Stand-in until T6.1 wires up real password hashing (fastapi-users)."""
-    return hashlib.sha256(password.encode()).hexdigest()
 
 
 async def seed() -> None:
@@ -40,14 +36,14 @@ async def seed() -> None:
                 User(
                     org_id=org.id,
                     email="owner@finspace.dev",
-                    hashed_password=_placeholder_password_hash("owner123"),
+                    hashed_password=hash_password("owner123"),
                     full_name="Demo Owner",
                     role=UserRole.OWNER,
                 ),
                 User(
                     org_id=org.id,
                     email="finance@finspace.dev",
-                    hashed_password=_placeholder_password_hash("finance123"),
+                    hashed_password=hash_password("finance123"),
                     full_name="Demo Finance",
                     role=UserRole.FINANCE,
                 ),
