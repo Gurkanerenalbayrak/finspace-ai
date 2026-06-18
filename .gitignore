@@ -24,3 +24,10 @@ node_modules/
 
 # --- OS ---
 .DS_Store
+
+# Design system sync (generated build output, machine state)
+.ds-sync/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules

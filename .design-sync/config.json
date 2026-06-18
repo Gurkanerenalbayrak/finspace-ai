@@ -1,0 +1,18 @@
+{
+  "projectId": "44259604-8f07-47cb-b6d5-5019ab0ff5c9",
+  "shape": "package",
+  "pkg": "finspace-ui",
+  "globalName": "FinspaceUI",
+  "cssEntry": "ds-css/styles.css",
+  "buildCmd": "cd web && npx tsc -p tsconfig.ds.json && npx tailwindcss -i ./src/index.css -o ./ds-css/styles.css --content './src/components/ui/**/*.{ts,tsx}'",
+  "runtimeFontPrefixes": ["Inter"],
+  "readmeHeader": ".design-sync/conventions.md",
+  "componentSrcMap": {
+    "CommandPalette": null,
+    "SkeletonCard": null,
+    "SkeletonChartCard": null
+  },
+  "overrides": {
+    "Dialog": { "cardMode": "single", "viewport": { "width": 640, "height": 420 } }
+  }
+}
