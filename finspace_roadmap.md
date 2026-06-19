@@ -482,3 +482,128 @@ Grafana+Prometheus+Loki / k3s.
 ### 8.4 Faz 2'nin teknik ön-koşulları (not)
 
 Gömülü finansman ve KDV/GİB motoru için baştan hazır tutulması gerekenler: e-Fatura entegratör API'si (otomatik çekim), banka açık bankacılık API entegrasyonu, çoklu para birimi veri modeli (MVP'de `currency` alanı zaten var), gerçek MCP server'a evrilecek AI tool katmanı, ve append-only audit (MVP'de kurulu). ERP connector'ları (Logo/Mikro/Netsis) ve mobil de bu fazda.
+
+---
+
+## 9. AY 7-8 — Ramp + Meow Katmanı: Spend Controls · MCP Server · Agentic Ödeme · ERP
+
+> **İlham kaynakları:** Ramp (spend kontrol + vendor intelligence + muhasebe entegrasyonu) ve Meow Technologies (MCP-native agentic banking, onay-kapısı mimarisi). Bu faz "finansal asistan"dan "finansal işletim sistemi"ne geçiştir: Finspace artık sadece analiz yapmaz, icra da eder — ama her zaman insan onay kapısı arkasında.
+>
+> **Önkoşul:** Hafta 18 (PaymentRecord + ödeme kaydı) ve Hafta 21 (gömülü finansman stub) tamamlanmış olmalı.
+
+---
+
+### Hafta 25 — MCP Server (Meow ilhamı)
+
+**Hedef:** Finspace'i herhangi bir AI agent'ın doğrudan tüketebileceği MCP-native bir finansal altyapıya dönüştür. Meow Technologies'in yaptığı gibi: Claude, ChatGPT, Cursor, Gemini — hangisi bağlanırsa bağlansın Finspace'in tüm kapasitesine erişebilsin.
+
+- [ ] **T25.1** `mcp/server.py` — FastMCP tabanlı MCP server. Mevcut `ai/tools.py`'deki 5 salt-okunur tool'u (get_cash_position, query_transactions, get_forecast, list_anomalies, get_ar_aging) MCP tool olarak expose et. Her tool org-scoped, parametrik, ham SQL yok.
+- [ ] **T25.2** Yazma tool'ları (onay kapısı arkasında): `create_approval_request(action, payload)` — agent doğrudan ödeme/aksiyon tetikleyemez; yalnızca `ApprovalRequest` oluşturabilir. İnsan onaylamadan hiçbir şey icra edilmez. Bu, Meow'un "no agent can move money unilaterally" prensibinin TR uyarlamasıdır.
+- [ ] **T25.3** `GET /mcp/manifest` — agent keşif endpoint'i: hangi tool'lar var, hangi parametreler, hangi roller gerekli. JSON-LD schema.
+- [ ] **T25.4** Kimlik doğrulama: MCP bağlantısı için `api_key` (org bazlı, rotasyonlu). `OrgApiKey` modeli + migration + `/settings/api-keys` endpoint'i (OWNER only).
+- [ ] **T25.5** Frontend: Settings'te "API & MCP" sekmesi — API key oluştur/iptal, MCP bağlantı kılavuzu (Claude Desktop config snippet, Cursor config snippet), canlı bağlantı testi butonu.
+- [ ] **T25.6** Audit: her MCP tool çağrısı `AuditLog`'a (`actor: api_key_id`, `action: mcp.tool_call`, `payload: {tool, params, tokens}`). Token maliyet takibi.
+- [ ] **T25.7** Testler + güvenlik: org izolasyon testi (başka org'un API key'i başka org verisine erişemez), rate limit (100 req/dk per key), payload injection testi.
+- [ ] **DoD:** Claude Desktop'a Finspace MCP server bağlanıp "bu ayki burn rate nedir?" sorusu doğru veri döndürüyor; yazma tool'u `ApprovalRequest` oluşturuyor ama icra etmiyor; `ruff` + `mypy` + `pytest` yeşil.
+
+---
+
+### Hafta 26 — Spend Controls + Bütçe Motoru (Ramp ilhamı)
+
+**Hedef:** Ramp'in en güçlü özelliği: gerçek zamanlı harcama limitleri. Kategori veya departman bazında bütçe koy, aşınca agent veya alert tetikle. Finspace'te işlemler zaten var — bütçe motoru onların üzerine oturur.
+
+- [ ] **T26.1** `Budget` modeli (`org_id`, `name`, `category str|null`, `period: monthly|quarterly|annual`, `amount Decimal`, `alert_threshold_pct numeric(5,2)` default 80, `status: active|paused`) + `BudgetUsage` view (mevcut Transaction toplamından türetilmiş) + Alembic migration.
+- [ ] **T26.2** Celery beat task `check_budget_thresholds` (günlük 08:00): her aktif Budget için son dönem harcamasını hesapla; `alert_threshold_pct` aşılınca `Alert` oluştur (`alert_type: budget_exceeded`, severity: medium→high→critical eşiğe göre); throttle: aynı budget için 24 saatte bir.
+- [ ] **T26.3** `/budgets` CRUD endpoint'leri (OWNER/FINANCE). `GET /budgets/{id}/usage` — dönem bazlı gerçekleşen vs bütçe karşılaştırması.
+- [ ] **T26.4** AI CFO tool entegrasyonu: `check_budget_status(category?)` yeni tool — agent "bu ay pazarlama bütçemizin kaçta kaçı doldu?" sorusunu yanıtlayabilir.
+- [ ] **T26.5** Frontend `BudgetsPage`: bütçe oluştur/düzenle formu, kullanım progress bar'ları (yeşil→sarı→kırmızı eşiğe göre), alert durumu göstergesi. `useBudgets()` hook.
+- [ ] **T26.6** Testler: `test_budget_thresholds.py` — eşik altında alert yok, eşik üstünde alert var, throttle 24 saat, org izolasyon.
+- [ ] **DoD:** Aylık 50.000 TL kira bütçesi tanımlandığında %80 dolunca Slack alert gidiyor; AI CFO doğru yanıt veriyor; `ruff` + `mypy` + `pytest` yeşil.
+
+---
+
+### Hafta 27 — Vendor Intelligence (Ramp ilhamı)
+
+**Hedef:** Ramp'in "vendor management" özelliği — tedarikçilerin merkezi yönetimi, harcama geçmişi, sözleşme tarihleri ve AI fiyat müzakere önerileri. TR'de büyük fırsat: KOBİ'ler tedarikçi bazında harcamasını hiç analiz etmiyor.
+
+- [ ] **T27.1** `Vendor` modeli (mevcut `Counterparty` üzerine genişletme): `contract_end_date date|null`, `payment_terms_days int|null`, `category str|null`, `tags JSONB`, `notes text|null` alanları + migration. `Counterparty` → `Vendor` 1:1 ilişki (ya da extend mevcut modeli).
+- [ ] **T27.2** `vendor/analyzer.py` — Celery task: her vendor için son 6 ay harcama analizi: (1) aylık ortalama + trend, (2) fiyat artışı (T13.3 ile entegre), (3) ödeme vadesi vs gerçekleşen gecikme (on-time payment rate). `VendorInsight` JSONB alanına yaz.
+- [ ] **T27.3** AI müzakere önerisi: `POST /vendors/{id}/negotiation-brief` — Claude Haiku ile tedarikçi harcama geçmişini analiz et, Türkçe müzakere tavsiyesi üret ("Bu tedarikçiyle 18 aylık sözleşme imzalarsan %8 indirim talep edebilirsin"). Guardrail: yalnızca org verisi kullanılır. AuditLog: `ai.vendor_negotiation_brief`.
+- [ ] **T27.4** `/vendors` endpoint'leri: list (kategori/tag filtreli), get, patch (contract_end_date, payment_terms vb.). `GET /vendors/{id}/spend-history` — aylık harcama grafiği verisi.
+- [ ] **T27.5** Frontend `VendorsPage`: vendor listesi (harcamaya göre sıralı), her vendor'da spend spark line, sözleşme bitiş tarihi uyarısı (30 gün kala sarı), "AI Müzakere Brief'i" butonu → modal.
+- [ ] **T27.6** Testler: `test_vendor_analyzer.py` — trend hesabı, fiyat artışı entegrasyonu, on-time rate; mock Claude ile müzakere brief.
+- [ ] **DoD:** En büyük 10 tedarikçi liste + spend trend görünüyor; AI müzakere brief'i üretiyor; sözleşme bitiş uyarısı çalışıyor; `ruff` + `mypy` + `pytest` yeşil.
+
+---
+
+### Hafta 28 — ERP & Muhasebe Entegrasyonu (Ramp ilhamı)
+
+**Hedef:** Ramp QuickBooks/NetSuite'e bağlanır; biz TR'nin muhasebe yazılımlarına bağlanırız. Logo Tiger, Mikro, Netsis — bu üçü TR KOBİ pazarının %80'ini kapsar. Çift taraflı değil, tek yön: Finspace işlemlerini muhasebeye gönder.
+
+- [ ] **T28.1** `integrations/erp/` dizini + abstract `ERPConnector` base class: `push_transactions(transactions: list[Transaction]) -> PushResult`, `push_invoices(invoices: list[Invoice]) -> PushResult`. Connector pattern — her ERP ayrı modül.
+- [ ] **T28.2** `integrations/erp/logo_tiger.py` — Logo Tiger REST API adaptörü (stub + gerçek implementasyon). Finspace Transaction → Logo muhasebe fişi mapping. `OrgIntegration` modeli (`erp_type: logo|mikro|netsis|excel_export`, `config JSONB`, `last_sync_at datetime|null`) + migration.
+- [ ] **T28.3** `integrations/erp/excel_export.py` — ERP entegrasyonu olmayan şirketler için: seçilen tarih aralığındaki işlem + fatura verisi → standart muhasebe Excel formatı (mizan şablonu). `GET /integrations/export/excel` endpoint.
+- [ ] **T28.4** Celery task `sync_to_erp` — günlük gece 02:00; yeni işlem + faturaları entegre ERP'ye push et; `OrgIntegration.last_sync_at` güncelle; hata → alert. `POST /integrations/{type}/sync` — manuel tetikleme (OWNER only).
+- [ ] **T28.5** Frontend Settings'te "Entegrasyonlar" sekmesi: ERP seç (Logo/Mikro/Netsis/Excel), config alanları (API URL, key), son sync durumu, manuel sync butonu, Excel export CTA (entegrasyon yoksa).
+- [ ] **T28.6** Testler: `test_logo_tiger_adapter.py` (mock HTTP), `test_excel_export.py` (output format), `test_erp_sync_task.py` (happy path + partial failure + retry).
+- [ ] **DoD:** Logo Tiger'a test bağlantısı yapılıyor; Excel export 50 işlemli dosya üretiyor; sync task schedule'a bağlı; `ruff` + `mypy` + `pytest` yeşil.
+
+---
+
+### Hafta 29 — Agentic Ödeme İcra Katmanı (Meow ilhamı)
+
+**Hedef:** Meow'un en kritik özelliği: agent'lar ödeme oluşturabilir, ama insan onaylamadan hiçbiri icra edilmez. Bunu Türk bankacılık altyapısıyla hayata geçir. Açık bankacılık API'si (BKM, Garanti/İş/Yapı Kredi partner) üzerinden.
+
+- [ ] **T29.1** `payments/executor.py` — abstract `PaymentExecutor` base class: `initiate_payment(amount, currency, iban, description) -> PaymentIntent`, `confirm_payment(intent_id) -> PaymentResult`. Partner bank adaptörü (Garanti API veya BKM OpenBanking stub).
+- [ ] **T29.2** `PaymentIntent` modeli (`org_id`, `amount Decimal`, `currency`, `recipient_iban`, `description`, `status: pending_approval|approved|executing|completed|failed|cancelled`, `approval_request_id FK`, `bank_ref str|null`, `executed_at datetime|null`) + migration.
+- [ ] **T29.3** Akış: AI agent veya kullanıcı → `POST /payments/intent` → `PaymentIntent(status=pending_approval)` → otomatik `ApprovalRequest` oluştur → OWNER onaylar → `execute_payment` Celery task → banka API → `status=completed` → `CashflowEntry(REALIZED)` → AuditLog.
+- [ ] **T29.4** MCP tool entegrasyonu (T25 üzerine): `initiate_payment(amount, iban, description)` yeni MCP tool — agent çağırabilir, ama yalnızca `PaymentIntent` oluşturur; onay otomatik ApprovalRequest'e düşer. "No agent can move money unilaterally" — bu satır Finspace'in güvenlik manifestosudur.
+- [ ] **T29.5** Frontend `PaymentsPage`: bekleyen ödeme intentleri listesi, her satırda tutar + alıcı IBAN + açıklama + kaynak (AI agent / manual), "Onayla / Reddet" butonları. Onay sonrası gerçek zamanlı durum (executing → completed).
+- [ ] **T29.6** Testler: `test_payment_executor.py` (mock bank API, happy path, timeout, insufficient funds), `test_payment_approval_flow.py` (intent → approval → execute akışı), org izolasyon.
+- [ ] **DoD:** AI agent MCP üzerinden ödeme intent'i oluşturuyor; OWNER onaylıyor; stub banka API'sine execute gidiyor; CashflowEntry REALIZED oluyor; `ruff` + `mypy` + `pytest` yeşil.
+
+---
+
+### Hafta 30 — Sanal Kurumsal Kart (Ramp + Meow ilhamı)
+
+**Hedef:** Ramp'in çekirdek ürünü sanal kart; Meow da agent'lara kart çıkarabiliyor. Finspace için partner BIN sponsoru (Mastercard/Visa program manager) üzerinden sanal kart ihraç et. Her karta spend limit + kategori kısıtı + onay politikası bağla.
+
+- [ ] **T30.1** `VirtualCard` modeli (`org_id`, `holder_name`, `last4 str`, `expiry date`, `card_limit Decimal`, `category_restriction str|null`, `status: active|frozen|cancelled`, `partner_card_id str`, `created_by UUID FK`) + migration. BIN sponsor partner API adaptörü (stub).
+- [ ] **T30.2** `cards/issuer.py` — partner API üzerinden sanal kart ihraç: `issue_card(org_id, holder, limit, category) -> VirtualCard`. Kart ihracı `ApprovalRequest` gerektirmez (OWNER doğrudan tetikler), ama kart limit artışı gerektirir.
+- [ ] **T30.3** Kart harcaması → Transaction akışı: partner webhook → `Transaction(source=virtual_card, card_id)` → mevcut anomali/bütçe motoruna beslenir. Kart bazlı harcama analizi T27'deki vendor intelligence ile entegre.
+- [ ] **T30.4** MCP tool: `issue_virtual_card(holder, limit, category)` — agent kart çıkarabilir (OWNER onayı gerekli); `freeze_card(card_id)` — agent kartı dondurabilir (onaysız, reversible aksiyon). Meow'un "fiziksel ve sanal kart çıkarma" capability'sinin TR uyarlaması.
+- [ ] **T30.5** Frontend `CardsPage`: aktif kartlar listesi (son 4 hane, limit, kullanım progress), yeni kart oluştur modal (ad, limit, kategori kısıtı), dondur/iptal aksiyonları, kart bazlı harcama grafiği.
+- [ ] **T30.6** Testler: `test_card_issuer.py` (mock partner API), `test_card_transaction_webhook.py` (webhook → Transaction), `test_card_budget_integration.py` (kart harcaması bütçeyi düşürüyor).
+- [ ] **DoD:** OWNER sanal kart çıkarıyor; partner webhook ile harcama Transaction olarak geliyor; bütçe motoru kart harcamasını sayıyor; AI agent MCP üzerinden kart dondurabilir; `ruff` + `mypy` + `pytest` yeşil.
+
+---
+
+## 10. Güncellenen Tablo (Hafta 25-30)
+
+| Hafta | Faz | Ana teknik görevler | Ürün çıktısı | İlham |
+|---|---|---|---|---|
+| 25 | MCP | FastMCP server, org API key, onay-kapısı tool, audit | Finspace'i AI agent'ların tüketebileceği finansal OS'e dönüştür | Meow ⭐ |
+| 26 | Kontrol | Budget modeli, threshold alert, beat task, AI CFO tool | Gerçek zamanlı harcama limitleri + bütçe aşımı uyarısı | Ramp ⭐ |
+| 27 | Vendor | Vendor modeli, harcama analizi, AI müzakere brief, ERP linking | Tedarikçi zekası + fiyat müzakere AI önerileri | Ramp |
+| 28 | ERP | Logo Tiger adaptörü, Excel export, nightly sync task | TR muhasebe yazılımlarına (Logo/Mikro/Netsis) otomatik gönderim | Ramp |
+| 29 | Ödeme | PaymentIntent, banka adaptörü, MCP ödeme tool, onay akışı | Agent'lar ödeme başlatır; insan onaylar; banka icra eder | Meow ⭐ |
+| 30 | Kart | VirtualCard, BIN partner, webhook→Transaction, kart MCP tool | Sanal kurumsal kart ihracı; agent'lar kart dondurabilir | Ramp + Meow ⭐ |
+
+---
+
+## 11. Güncellenen Farklılaşma Fikirleri (§8.1'e ek)
+
+- **I · MCP-native agentic banking** *(Meow ilhamı)* — Finspace sadece insan CFO'lara değil, AI agent'lara da hizmet verir. Her finansal aksiyon MCP tool olarak expose edilir; agent'lar icra yetkisi değil sadece "intent oluşturma" yetkisi alır. Sonuç: Meow'un ABD'de yaptığını Finspace TR'de yapar — yerel vergi/e-Fatura zekasıyla birlikte.
+- **J · Spend controls + sanal kart** *(Ramp ilhamı)* — Bütçe motoru + kategori limiti + sanal kart: CFO harcamayı analiz etmekten çıkar, kontrol etmeye başlar. Ramp'in moat'u burada — Finspace bunu TR bankacılık altyapısıyla (BKM, partner BIN) hayata geçirir.
+
+### Güncellenmiş zaman dilimi
+
+| Faz | Kaynak | Yetenek | Karar mantığı |
+|---|---|---|---|
+| **24 hafta (mevcut)** | A–H | Tüm MVP + Ramp benzeri tasarruf + agentic tahsilat + gömülü finans | Mevcut plan korunuyor |
+| **+Hafta 25** | I ⭐ | MCP Server — Finspace'i AI agent'ların finansal OS'i yap | Meow'un kanıtladığı: agent-native banking gerçek talep görüyor |
+| **+Hafta 26** | J | Spend controls + bütçe motoru | Ramp'in en kopilanmış özelliği; CFO'nun ilk "evet" dediği şey |
+| **+Hafta 27** | J | Vendor intelligence + AI müzakere brief | Ramp savings'in TR versiyonu; somut TL kazanımı |
+| **+Hafta 28** | — | ERP entegrasyonu (Logo/Mikro/Netsis) | TR'de muhasebe entegrasyonu = zorunlu; Excel export = quick win |
+| **+Hafta 29** | I ⭐ | Agentic ödeme icra (onay kapısı ile) | Meow'un killer feature'ı; Finspace'te approval queue altyapısı zaten var |
+| **+Hafta 30** | I+J ⭐ | Sanal kurumsal kart (BIN partner) | Ramp + Meow birleşimi; uzun vadeli gelir motoru |
